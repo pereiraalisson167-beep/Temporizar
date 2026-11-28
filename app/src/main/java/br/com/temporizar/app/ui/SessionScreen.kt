@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
@@ -128,7 +129,8 @@ fun SessionScreen(id: Long, afterFinish: Boolean, onClose: () -> Unit, onDeleted
                         .height(52.dp)
                 ) {
                     Icon(Icons.Filled.Check, contentDescription = null)
-                    Text("  Concluir")
+                    Spacer(Modifier.width(8.dp))
+                    Text("Concluir")
                 }
             }
             Spacer(Modifier.height(16.dp))
