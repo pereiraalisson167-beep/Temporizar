@@ -3,9 +3,13 @@
 Primeira leitura ao retomar. A especificação viva está em `CLAUDE.md`.
 
 ## Onde estamos
-- **Fase 1 (0.1.0)**: publicada em 28/11/2026 (v0.1.0-3), assinada com a chave definitiva.
-- **Fase 2 (0.2.0)**: CI verde no emulador (API 34); rodando o teste de atualização 0.1.0 → 0.2.0
-  antes de publicar.
+- **Fase 1 (0.1.0)**: publicada em 28/11/2026 (v0.1.0-3). Testada pelo dono no Moto G35 no mesmo dia:
+  regressiva de 15 min continuou depois de reiniciar o app, notificação acompanhou o tempo,
+  "Tempo encerrado" chegou, nota e histórico certos.
+- **Fase 2 (0.2.0)**: publicada em 28/11/2026 (v0.2.0-4). CI verde no emulador (API 34), com teste
+  de atualização real 0.1.0 → 0.2.0 (histórico mantido, permissões não se repetem).
+- **Parado aqui**, como manda a seção 8: aguardando o dono responder "ok, próxima fase" (Fase 3,
+  1.0.0, seção 6) ou mandar os problemas do teste da 0.2.0 no celular.
 - Segredo da chave: `TEMPORIZAR_KEY` (nome corrigido pelo dono). A chave está em
   `keystore/temporizar-release.p12`; perder ou trocar a senha impede atualizar sem desinstalar.
 - Execuções cujo commit muda arquivo de workflow ficam retidas ("action_required") até o dono
@@ -15,6 +19,7 @@ Primeira leitura ao retomar. A especificação viva está em `CLAUDE.md`.
 | Versão | Tag | Data | Observação |
 |---|---|---|---|
 | 0.1.0 | v0.1.0-3 | 28/11/2026 | Fase 1. versionCode 3, 1,29 MB. Certificado SHA-256 323D0CB0A8A31B023A6D3498C3C3899449CB483891ED6CA51783F4C26A674860 |
+| 0.2.0 | v0.2.0-4 | 28/11/2026 | Fase 2. versionCode 4, 1,32 MB. Mesmo pacote e mesmo certificado da 0.1.0 (conferido com androguard) |
 
 ## Decisões e valores padrão (o que a especificação não fixou)
 - Segredo do repositório: `TEMPORIZAR_KEY` (nome dado pelo dono). O workflow o entrega aos scripts
@@ -66,8 +71,11 @@ Primeira leitura ao retomar. A especificação viva está em `CLAUDE.md`.
   Expansão global prevista para 2027. Reconferir antes de cada release.
 
 ## Pendências
-- Publicar 0.2.0.
-- Correção já em `dev` (entra na 0.2.0): permissões da primeira abertura podiam aparecer duas
-  vezes se a tela fosse recriada antes de tocar em Continuar.
-- Só o celular real confirma: comportamento da MyUX com bateria restrita, som/vibração do canal
-  "Fim do tempo", reinício real do aparelho.
+- Teste da 0.2.0 no Moto G35 (checklist enviado na entrega da Fase 2).
+- Só o celular real confirma: pílula e card sobre outros apps na MyUX, "configuração restrita"
+  na permissão de sobreposição (APK instalado por arquivo), MyUX encerrando o app em segundo plano
+  com a pílula na tela, som/vibração do canal "Fim do tempo", reinício real do aparelho, girar a
+  tela com a pílula, teclado da Motorola no card.
+- Ponto de atenção visto no emulador: o aviso "Tempo encerrado" cobre o topo do card por alguns
+  segundos no fim do tempo.
+- Fase 3 (1.0.0): seção 6 do CLAUDE.md (Colar no card, "Anotar no Temporizar", Compartilhar).
