@@ -1,0 +1,226 @@
+package br.com.temporizar.app.ui
+
+import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.outlined.Delete
+import androidx.compose.material3.Button
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.input.KeyboardCapitalization
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import br.com.temporizar.app.data.Session
+import br.com.temporizar.app.domain.TimeEngine
+import br.com.temporizar.app.domain.clockText
+import br.com.temporizar.app.domain.dayOf
+import br.com.temporizar.app.domain.dayTitle
+import br.com.temporizar.app.domain.parseHhMm
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+import java.time.LocalDate
+import java.time.ZoneId
+
+/**
+ * Uma sessão concluída. Com [afterFinish], é a tela "O que foi feito nesse período?" que abre no
+ * fim do tempo; sem ele, é a sessão aberta pelo histórico (corrigir duração, editar, excluir).
+ * A nota é gravada enquanto se digita; sair da tela não perde nada.
+ */
+@Composable
+fun SessionScreen(id: Long, afterFinish: Boolean, onClose: () -> Unit, onDeleted: (Session) -> Unit) {
+    val controller = LocalController.current
+    val scope = rememberCoroutineScope()
+    val loaded by controller.observe(id).collectAsStateWithLifecycle(initialValue = null)
+    val session = loaded
+
+    fun close() {
+        if (afterFinish) controller.noteDone(id)
+        onClose()
+    }
+    BackHandler { close() }
+
+    Scaffold(
+        topBar = {
+            AppTopBar(
+                if (afterFinish) "Fim da sessão" else "Sessão",
+                onBack = { close() },
+                actions = {
+                    if (!afterFinish && session != null) {
+                        IconButton(onClick = {
+                            scope.launch {
+                                controller.delete(session)
+                                onDeleted(session)
+                            }
+                        }) {
+                            Icon(Icons.Outlined.Delete, contentDescription = "Excluir sessão")
+                        }
+                    }
+                }
+            )
+        }
+    ) { padding ->
+        if (session == null) {
+            Box(Modifier.fillMaxSize().padding(padding))
+            return@Scaffold
+        }
+        Column(
+            Modifier
+                .fillMaxSize()
+                .padding(padding)
+                .imePadding()
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = 16.dp, vertical = 8.dp),
+            verticalArrangement = Arrangement.spacedBy(14.dp)
+        ) {
+            if (afterFinish) {
+                Text("O que foi feito nesse período?", style = MaterialTheme.typography.headlineSmall)
+            }
+            SessionSummary(session)
+            if (!afterFinish || session.interrupted) {
+                DurationField(session)
+            }
+            NoteField(
+                sessionId = session.id,
+                initial = session.note,
+                label = if (afterFinish) "Anotação" else "O que foi feito",
+                minLines = 6
+            )
+            Text(
+                "A anotação é salva enquanto você digita.",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+            if (afterFinish) {
+                Button(
+                    onClick = { close() },
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(52.dp)
+                ) {
+                    Icon(Icons.Filled.Check, contentDescription = null)
+                    Text("  Concluir")
+                }
+            }
+            Spacer(Modifier.height(16.dp))
+        }
+    }
+}
+
+@Composable
+private fun SessionSummary(session: Session) {
+    val zone = ZoneId.systemDefault()
+    val start = session.startedAtWall
+    val end = session.endedAtWall ?: start
+    Card(
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.secondaryContainer),
+        modifier = Modifier.fillMaxWidth()
+    ) {
+        Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Text(session.taskName, style = MaterialTheme.typography.titleLarge)
+            Text(
+                "${dayTitle(dayOf(start, zone), LocalDate.now(zone))} · ${clockText(start, zone)}–${clockText(end, zone)}",
+                style = MaterialTheme.typography.bodyMedium
+            )
+            Text(
+                TimeEngine.formatDuration(session.durationMs ?: session.accumulatedMs),
+                style = MaterialTheme.typography.displaySmall
+            )
+            if (session.interrupted) {
+                Text(
+                    "O celular reiniciou durante esta sessão. Confira a duração abaixo.",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.error
+                )
+            }
+        }
+    }
+}
+
+/** Corrigir a duração (ex.: esqueceu o cronômetro ligado). Grava meio segundo depois de digitar. */
+@Composable
+private fun DurationField(session: Session) {
+    val controller = LocalController.current
+    val current = session.durationMs ?: session.accumulatedMs
+    var text by rememberSaveable(session.id) { mutableStateOf(TimeEngine.formatDuration(current)) }
+    val minutes = parseHhMm(text)
+    val currentMinutes by rememberUpdatedState(TimeEngine.floorMinutes(current))
+    LaunchedEffect(session.id, text) {
+        val m = parseHhMm(text) ?: return@LaunchedEffect
+        if (m == currentMinutes) return@LaunchedEffect
+        delay(500)
+        controller.saveDuration(session.id, m * TimeEngine.MINUTE_MS)
+    }
+    OutlinedTextField(
+        value = text,
+        onValueChange = { v -> text = v.filter { it.isDigit() || it == ':' }.take(6) },
+        label = { Text("Duração (HH:MM)") },
+        singleLine = true,
+        isError = minutes == null,
+        supportingText = {
+            Text(if (minutes == null) "Use HH:MM, por exemplo 01:30" else "Corrija se o cronômetro ficou ligado sem querer")
+        },
+        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+        modifier = Modifier.fillMaxWidth()
+    )
+}
+
+/**
+ * Campo da anotação. Grava no banco meio segundo depois da última tecla e, ao sair da tela, grava
+ * o que faltou (no escopo do app, que continua vivo depois que a tela fecha).
+ */
+@Composable
+fun NoteField(sessionId: Long, initial: String, label: String, minLines: Int) {
+    val controller = LocalController.current
+    var text by rememberSaveable(sessionId) { mutableStateOf(initial) }
+    var saved by remember(sessionId) { mutableStateOf(initial) }
+    LaunchedEffect(sessionId, text) {
+        if (text == saved) return@LaunchedEffect
+        delay(500)
+        controller.saveNote(sessionId, text)
+        saved = text
+    }
+    val latest by rememberUpdatedState(text)
+    DisposableEffect(sessionId) {
+        onDispose {
+            if (latest != saved) controller.saveNoteLater(sessionId, latest)
+        }
+    }
+    OutlinedTextField(
+        value = text,
+        onValueChange = { text = it },
+        label = { Text(label) },
+        minLines = minLines,
+        keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
+        modifier = Modifier.fillMaxWidth()
+    )
+}

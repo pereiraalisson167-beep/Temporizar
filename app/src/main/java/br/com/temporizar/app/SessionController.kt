@@ -1,5 +1,7 @@
 package br.com.temporizar.app
 
+import android.util.Log
+import br.com.temporizar.app.data.RecentName
 import br.com.temporizar.app.data.Session
 import br.com.temporizar.app.data.SessionDao
 import br.com.temporizar.app.domain.Clock
@@ -13,11 +15,13 @@ import br.com.temporizar.app.domain.taskKeyOf
 import br.com.temporizar.app.system.EndAlarm
 import br.com.temporizar.app.system.Notifier
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import java.util.UUID
@@ -46,7 +50,7 @@ class SessionController(
     private val clock: ClockSource,
     private val alarm: EndAlarm,
     private val notifier: Notifier,
-    scope: CoroutineScope
+    private val scope: CoroutineScope
 ) {
     private val mutex = Mutex()
     private val awaitingNote = MutableStateFlow<Long?>(null)
@@ -63,6 +67,12 @@ class SessionController(
     fun now(): Clock = clock.now()
 
     suspend fun activeNow(): Session? = dao.active()
+
+    fun observe(id: Long): Flow<Session?> = dao.observeById(id)
+
+    fun finished(): Flow<List<Session>> = dao.observeFinished()
+
+    fun recentNames(): Flow<List<RecentName>> = dao.observeRecentNames()
 
     suspend fun start(name: String, mode: Mode, plannedMs: Long?): StartResult = mutex.withLock {
         val clean = cleanName(name)
@@ -178,6 +188,13 @@ class SessionController(
 
     suspend fun saveNote(id: Long, note: String) {
         dao.updateNote(id, note, clock.now().wall)
+    }
+
+    /** Grava a nota mesmo que a tela já tenha sido fechada. */
+    fun saveNoteLater(id: Long, note: String) {
+        scope.launch {
+            runCatching { saveNote(id, note) }.onFailure { Log.w(TAG, "Falha ao gravar a nota", it) }
+        }
     }
 
     suspend fun saveDuration(id: Long, durationMs: Long) {

@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- Coroa do cronômetro -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M49,29h10a2,2 0,0 1,2 2v2a2,2 0,0 1,-2 2h-10a2,2 0,0 1,-2 -2v-2a2,2 0,0 1,2 -2z" />
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M52,34h4v6h-4z" />
+    <!-- Botão lateral -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M69.2,38.6l2.8,-2.8l4.2,4.2l-2.8,2.8z" />
+    <!-- Mostrador -->
+    <path
+        android:strokeColor="#FFFFFF"
+        android:strokeWidth="5"
+        android:fillColor="#00000000"
+        android:pathData="M54,60m-19,0a19,19 0,1 1,38 0a19,19 0,1 1,-38 0" />
+    <!-- Setor do tempo decorrido -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:fillAlpha="0.35"
+        android:pathData="M54,60L54,46A14,14 0,0 1,66.1 53Z" />
+    <!-- Ponteiro -->
+    <path
+        android:strokeColor="#FFFFFF"
+        android:strokeWidth="4"
+        android:strokeLineCap="round"
+        android:pathData="M54,60L54,47" />
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M54,60m-3.5,0a3.5,3.5 0,1 1,7 0a3.5,3.5 0,1 1,-7 0" />
+</vector>

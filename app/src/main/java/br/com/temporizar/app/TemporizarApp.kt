@@ -1,0 +1,41 @@
+package br.com.temporizar.app
+
+import android.app.Application
+import android.util.Log
+import br.com.temporizar.app.data.AppDatabase
+import br.com.temporizar.app.system.AndroidClock
+import br.com.temporizar.app.system.EndAlarm
+import br.com.temporizar.app.system.Notifier
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.launch
+
+/** Etiqueta dos avisos do app no log (o teste no emulador reprova qualquer "Falha" registrada). */
+const val TAG = "Temporizar"
+
+class TemporizarApp : Application() {
+
+    val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+
+    val database: AppDatabase by lazy { AppDatabase.build(this) }
+
+    val notifier: Notifier by lazy { Notifier(this) }
+
+    val alarm: EndAlarm by lazy { EndAlarm(this) }
+
+    val controller: SessionController by lazy {
+        SessionController(database.sessions(), AndroidClock(this), alarm, notifier, scope)
+    }
+
+    override fun onCreate() {
+        super.onCreate()
+        notifier.createChannels()
+        // Toda vez que o processo nasce: confere a sessão ativa no banco (reinício do celular,
+        // regressiva que venceu com o app fechado, alarme a reagendar).
+        scope.launch {
+            runCatching { controller.recover() }
+                .onFailure { Log.w(TAG, "Falha ao recuperar a sessão ao abrir o app", it) }
+        }
+    }
+}
