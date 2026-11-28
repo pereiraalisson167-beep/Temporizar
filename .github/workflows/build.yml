@@ -37,7 +37,7 @@ jobs:
       - name: Chave de assinatura
         id: signing
         env:
-          KEYSTORE_PASSWORD: ${{ secrets.TEMPORIZADOR_KEY }}
+          KEYSTORE_PASSWORD: ${{ secrets.TEMPORIZAR_KEY }}
           ALLOW_KEY_CREATION: 'true'
           # Usados só para listar os NOMES disponíveis quando o segredo falta (valores nunca são impressos).
           SECRETS_JSON: ${{ toJSON(secrets) }}
@@ -46,7 +46,7 @@ jobs:
 
       - name: Testes e build
         env:
-          KEYSTORE_PASSWORD: ${{ secrets.TEMPORIZADOR_KEY }}
+          KEYSTORE_PASSWORD: ${{ secrets.TEMPORIZAR_KEY }}
         run: |
           set -o pipefail
           chmod +x gradlew
