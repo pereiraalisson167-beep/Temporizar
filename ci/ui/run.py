@@ -272,6 +272,11 @@ def first_run_permissions(prefix):
         check("tela de permissoes na primeira abertura", visible("Bateria sem restrições"))
         shot(prefix + "permissoes-primeira-abertura")
         tap("Continuar")
+        check("Continuar leva ao Inicio com um toque", not visible("Continuar"))
+        for _ in range(2):
+            if not visible("Continuar"):
+                break
+            tap("Continuar")
     else:
         note("aviso: a tela de permissoes nao apareceu na primeira abertura")
 

@@ -11,6 +11,9 @@ import androidx.compose.material3.SnackbarResult
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -42,10 +45,16 @@ fun AppRoot(onStarted: (Long) -> Unit) {
     val rootScope = rememberCoroutineScope()
     val state by controller.state.collectAsStateWithLifecycle()
 
-    // Primeira abertura: mostra as permissões.
+    // Primeira abertura: mostra as permissões uma única vez, mesmo que a tela seja recriada
+    // (girar, tema, teclado) antes de tocar em Continuar.
+    var firstRunShown by rememberSaveable { mutableStateOf(false) }
     LaunchedEffect(Unit) {
         val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
-        if (!prefs.getBoolean(PREF_PERMISSIONS_SEEN, false)) nav.navigate("permissoes?primeira=true")
+        val onPermissions = nav.currentBackStackEntry?.destination?.route == PERMISSIONS
+        if (!firstRunShown && !onPermissions && !prefs.getBoolean(PREF_PERMISSIONS_SEEN, false)) {
+            firstRunShown = true
+            nav.navigate("permissoes?primeira=true")
+        }
     }
 
     // Fim do tempo (zerou ou Finalizar): abre "O que foi feito nesse período?".
