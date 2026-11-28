@@ -39,6 +39,9 @@ jobs:
         env:
           KEYSTORE_PASSWORD: ${{ secrets.TEMPORIZADOR_KEY }}
           ALLOW_KEY_CREATION: 'true'
+          # Usados só para listar os NOMES disponíveis quando o segredo falta (valores nunca são impressos).
+          SECRETS_JSON: ${{ toJSON(secrets) }}
+          VARS_JSON: ${{ toJSON(vars) }}
         run: bash ci/prepare-signing.sh
 
       - name: Testes e build

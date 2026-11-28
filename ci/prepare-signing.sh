@@ -10,9 +10,16 @@ set -euo pipefail
 KS="keystore/temporizar-release.p12"
 out() { echo "$1" >> "${GITHUB_OUTPUT:-/dev/null}"; }
 
+# Só os nomes (nunca os valores) dos segredos e variáveis que este workflow enxerga.
+names() {
+  python3 -c 'import json, os, sys
+d = json.loads(os.environ.get(sys.argv[1]) or "{}")
+print(", ".join(sorted(k for k in d if k.lower() != "github_token")) or "(nenhum)")' "$1"
+}
+
 if [ -z "${KEYSTORE_PASSWORD:-}" ]; then
   out "signed=false"
-  echo "::warning::Segredo TEMPORIZADOR_KEY não cadastrado: APK com assinatura temporária (apenas para teste)."
+  echo "::warning::Segredo TEMPORIZADOR_KEY não cadastrado em Settings > Secrets and variables > Actions > Secrets: APK com assinatura temporária (apenas para teste). Segredos que o workflow enxerga: $(names SECRETS_JSON). Variáveis: $(names VARS_JSON)."
   exit 0
 fi
 
