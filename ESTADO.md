@@ -3,11 +3,9 @@
 Primeira leitura ao retomar. A especificação viva está em `CLAUDE.md`.
 
 ## Onde estamos
-- **Fase 1 (0.1.0)**: código escrito; aguardando o primeiro CI.
-- **Bloqueio atual**: envio ao GitHub recusado (403). O app do Claude no GitHub não tem permissão de
-  escrita no repositório `pereiraalisson167-beep/Temporizar`. Resolver em
-  https://github.com/apps/claude/installations/select_target (incluir o repositório) e, se pedir,
-  reconectar em claude.ai/connect-github. Até lá, o trabalho fica só no contêiner da sessão.
+- **Fase 1 (0.1.0)**: CI verde no emulador (API 34) em 28/11/2026; publicando a 0.1.0.
+- **Fase 2 (0.2.0)**: código no ramo local `fase2`, a enviar para `dev` depois da 0.1.0.
+- Acesso ao GitHub: liberado pelo dono em 28/11/2026 (app do Claude instalado no repositório).
 
 ## Versões publicadas
 | Versão | Tag | Data | Observação |
@@ -52,8 +50,7 @@ Primeira leitura ao retomar. A especificação viva está em `CLAUDE.md`.
   Expansão global prevista para 2027. Reconferir antes de cada release.
 
 ## Pendências
-- Liberar a escrita do app do Claude no repositório (ver Bloqueio atual).
-- Fase 1: primeiro CI, revisão das telas, release 0.1.0.
+- Fase 1: release 0.1.0.
 - Fase 2: janela flutuante (seção 5 do CLAUDE.md).
 - Só o celular real confirma: comportamento da MyUX com bateria restrita, som/vibração do canal
   "Fim do tempo", reinício real do aparelho.
