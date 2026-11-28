@@ -15,6 +15,7 @@ import androidx.core.content.ContextCompat
 import br.com.temporizar.app.EngineState
 import br.com.temporizar.app.TAG
 import br.com.temporizar.app.TemporizarApp
+import br.com.temporizar.app.logFailure
 import br.com.temporizar.app.data.Session
 import br.com.temporizar.app.domain.TimeEngine
 import br.com.temporizar.app.overlay.FloatingWindow
@@ -122,7 +123,7 @@ class SessionService : Service(), FloatingWindow.Listener {
 
     private suspend fun observe() {
         // Recria o trecho se o celular reiniciou e reagenda o alarme do fim.
-        runCatching { app.controller.recover() }.onFailure { Log.w(TAG, "Falha ao recuperar a sessão no serviço", it) }
+        logFailure("Falha ao recuperar a sessão no serviço") { app.controller.recover() }
         combine(app.controller.state, app.appVisible) { state, visible -> state to visible }
             .collectLatest { (state, visible) ->
                 when (state) {

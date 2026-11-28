@@ -2,7 +2,6 @@ package br.com.temporizar.app
 
 import android.content.Intent
 import android.os.Bundle
-import android.util.Log
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
@@ -49,9 +48,9 @@ class MainActivity : ComponentActivity() {
         app.appVisible.value = true
         // A tela aberta é o momento certo de ligar o serviço em primeiro plano.
         lifecycleScope.launch {
-            runCatching {
+            logFailure("Falha ao conferir a sessão ao abrir a tela") {
                 if (app.controller.recover() != null) SessionService.start(this@MainActivity)
-            }.onFailure { Log.w(TAG, "Falha ao conferir a sessão ao abrir a tela", it) }
+            }
         }
     }
 
@@ -71,11 +70,11 @@ class MainActivity : ComponentActivity() {
         val id = intent?.getLongExtra(EXTRA_SESSION_ID, -1L) ?: -1L
         if (id <= 0) return
         when (intent?.action) {
-            ACTION_FINISH -> lifecycleScope.launch {
-                runCatching {
+            ACTION_FINISH -> app.scope.launch {
+                logFailure("Falha ao finalizar pela notificação") {
                     app.controller.finish(id)
                     app.controller.awaitNote(id)
-                }.onFailure { Log.w(TAG, "Falha ao finalizar pela notificação", it) }
+                }
             }
             ACTION_NOTE -> app.controller.awaitNote(id)
         }

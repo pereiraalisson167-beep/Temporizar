@@ -1,6 +1,5 @@
 package br.com.temporizar.app
 
-import android.util.Log
 import br.com.temporizar.app.data.RecentName
 import br.com.temporizar.app.data.Session
 import br.com.temporizar.app.data.SessionDao
@@ -195,7 +194,7 @@ class SessionController(
     /** Grava a nota mesmo que a tela já tenha sido fechada. */
     fun saveNoteLater(id: Long, note: String) {
         scope.launch {
-            runCatching { saveNote(id, note) }.onFailure { Log.w(TAG, "Falha ao gravar a nota", it) }
+            logFailure("Falha ao gravar a nota") { saveNote(id, note) }
         }
     }
 
