@@ -3,18 +3,18 @@
 Primeira leitura ao retomar. A especificação viva está em `CLAUDE.md`.
 
 ## Onde estamos
-- **Fase 1 (0.1.0)**: CI verde no emulador (API 34). `main` em 0be6af1 aguarda publicação.
-- **Fase 2 (0.2.0)**: CI verde no emulador (API 34) em 28/11/2026, no ramo `dev` (c5b570e).
-  Falta: publicar a 0.1.0, rodar de novo o teste de atualização 0.1.0 → 0.2.0 e publicar a 0.2.0.
-- **Bloqueio atual (dono)**: o segredo `TEMPORIZAR_KEY` chegou vazio ao build (versão saiu como
-  `teste-1`, não instalar). Conferir em Settings > Secrets and variables > Actions > Secrets e
-  aprovar o build pendente (run 46199644539). Execuções cujo commit muda arquivo de workflow ficam
-  em "action_required" até o dono aprovar.
+- **Fase 1 (0.1.0)**: publicada em 28/11/2026 (v0.1.0-3), assinada com a chave definitiva.
+- **Fase 2 (0.2.0)**: CI verde no emulador (API 34); rodando o teste de atualização 0.1.0 → 0.2.0
+  antes de publicar.
+- Segredo da chave: `TEMPORIZAR_KEY` (nome corrigido pelo dono). A chave está em
+  `keystore/temporizar-release.p12`; perder ou trocar a senha impede atualizar sem desinstalar.
+- Execuções cujo commit muda arquivo de workflow ficam retidas ("action_required") até o dono
+  aprovar no GitHub (proteção de repositórios públicos). Evitar mexer em `.github/workflows`.
 
 ## Versões publicadas
 | Versão | Tag | Data | Observação |
 |---|---|---|---|
-| — | — | — | nenhuma ainda |
+| 0.1.0 | v0.1.0-3 | 28/11/2026 | Fase 1. versionCode 3, 1,29 MB. Certificado SHA-256 323D0CB0A8A31B023A6D3498C3C3899449CB483891ED6CA51783F4C26A674860 |
 
 ## Decisões e valores padrão (o que a especificação não fixou)
 - Segredo do repositório: `TEMPORIZAR_KEY` (nome dado pelo dono). O workflow o entrega aos scripts
@@ -66,7 +66,7 @@ Primeira leitura ao retomar. A especificação viva está em `CLAUDE.md`.
   Expansão global prevista para 2027. Reconferir antes de cada release.
 
 ## Pendências
-- Publicar 0.1.0 e 0.2.0 (depende do segredo).
+- Publicar 0.2.0.
 - Correção já em `dev` (entra na 0.2.0): permissões da primeira abertura podiam aparecer duas
   vezes se a tela fosse recriada antes de tocar em Continuar.
 - Só o celular real confirma: comportamento da MyUX com bateria restrita, som/vibração do canal
