@@ -349,11 +349,92 @@ def go_history():
 
 
 # ---------------------------------------------------------------------------------------------
+# Janela flutuante (o uiautomator pode não enxergá-la: confere por dumpsys window e screencap)
+# ---------------------------------------------------------------------------------------------
+
+def overlay_frame(title):
+    """Retângulo [x1, y1, x2, y2] da janela flutuante com esse título, ou None se não estiver na tela."""
+    out = adb("shell", "dumpsys", "window", "windows").stdout.decode("utf-8", "ignore")
+    idx = out.find(" " + title + "}")
+    if idx < 0:
+        return None
+    block = out[idx: idx + 6000]
+    nxt = block.find("Window #")
+    if nxt > 0:
+        block = block[:nxt]
+    m = re.search(r"\bframe=\[(-?\d+),(-?\d+)\]\[(-?\d+),(-?\d+)\]", block) or \
+        re.search(r"mFrame=\[(-?\d+),(-?\d+)\]\[(-?\d+),(-?\d+)\]", block)
+    return tuple(map(int, m.groups())) if m else None
+
+
+def pill():
+    return overlay_frame("TemporizarPilula")
+
+
+def card():
+    return overlay_frame("TemporizarCard")
+
+
+def density():
+    out = adb("shell", "wm", "density").stdout.decode()
+    m = re.findall(r"(\d+)", out)
+    return (int(m[-1]) / 160.0) if m else 2.625
+
+
+def tap_pill_body():
+    """Toca na pílula longe do botão Pausar/Retomar (abre o card)."""
+    f = pill()
+    if not f:
+        fail("pilula para tocar")
+        return False
+    x1, y1, x2, y2 = f
+    x, y = x1 + int(24 * density()), (y1 + y2) // 2
+    adb("shell", "input", "tap", str(x), str(y))
+    note(f"toque na pilula ({x},{y})")
+    time.sleep(2)
+    return True
+
+
+def tap_pill_toggle():
+    """Toca no botão Pausar/Retomar da pílula (à direita)."""
+    f = pill()
+    if not f:
+        fail("botao da pilula")
+        return False
+    x1, y1, x2, y2 = f
+    x, y = x2 - int(30 * density()), (y1 + y2) // 2
+    adb("shell", "input", "tap", str(x), str(y))
+    note(f"toque em Pausar/Retomar da pilula ({x},{y})")
+    time.sleep(2)
+    return True
+
+
+def card_button(label):
+    """Botão do card: pelo uiautomator, se ele enxergar o card; senão devolve False."""
+    return tap(label, wait=4, optional=True, scrolls=0)
+
+
+def type_in_card(text):
+    time.sleep(1)
+    adb("shell", "input", "text", text.replace(" ", "%s"))
+    time.sleep(1.5)  # gravação meio segundo depois da última tecla
+
+
+def minimize_card():
+    if not card_button("Minimizar"):
+        back()  # primeiro Voltar pode só fechar o teclado
+        if card():
+            back()
+    time.sleep(1.5)
+
+
+# ---------------------------------------------------------------------------------------------
 # Roteiro
 # ---------------------------------------------------------------------------------------------
 
 def old_version_flow():
-    """Na versão publicada: um cronômetro curto com nota, para conferir depois da atualização."""
+    """Na versão publicada (0.1.0): um cronômetro curto com nota, para conferir depois da atualização."""
+    adb("shell", "appops", "set", PKG, "SYSTEM_ALERT_WINDOW", "deny")
     open_app()
     first_run_permissions("00-")
     shot("00-versao-publicada")
@@ -364,58 +445,91 @@ def old_version_flow():
 
 
 def countdown_flow():
-    """Regressiva de 1 minuto até o fim, com o app fora da tela: o fim vem pela notificação."""
+    """Regressiva de 1 minuto: o app sai da frente e fica a pílula. O card é aberto durante a
+    contagem e fica aberto até o fim: o campo não é recriado e "Minimizar" vira "Concluir e salvar nota"."""
     start_session("Estudar", "Regressiva", minutes_text="1")
-    check("regressiva em andamento", visible("Contagem regressiva") and visible("00:01"))
-    shot("03-regressiva-em-andamento")
+    time.sleep(2)
+    check("app saiu da frente e ficou a pilula", pill() is not None and not visible("Iniciar"))
+    shot("03-pilula-sobre-a-tela-inicial")
     check("notificacao fixa da sessao", wait_for("notificacao", has_ongoing, 10))
     expand_notifications()
     shot("04-notificacao-em-andamento")
     collapse_notifications()
 
-    adb("shell", "input", "keyevent", "3")  # tela inicial do Android
-    note("esperando a regressiva de 1 minuto terminar com o app em segundo plano")
+    tap_pill_body()
+    check("toque na pilula abre o card", card() is not None)
+    type_in_card("Durante a contagem")
+    shot("05-card-durante-a-contagem")
+    note("esperando a regressiva de 1 minuto terminar com o card aberto")
     ended = wait_for("fim", lambda: "Tempo encerrado" in notifications(), 110, step=5)
-    check("notificacao 'Tempo encerrado' no fim da regressiva", ended)
-    check("notificacao fixa some no fim", not has_ongoing())
-    expand_notifications()
-    shot("05-notificacao-fim-do-tempo")
-    if not tap("Tempo encerrado — toque para anotar", wait=6, optional=True, scrolls=0):
-        note("aviso: notificacao do fim nao encontrada na tela; abrindo o app")
-        collapse_notifications()
-        open_app()
+    check("fim da regressiva registrado (notificacao com som)", ended)
     time.sleep(2)
-    conclude_note("Revisei capitulo 3", prefix="06-")
-    check("sem notificacao fantasma depois de concluir", not has_ongoing() and "Tempo encerrado" not in notifications())
+    check("card continua aberto no fim", card() is not None)
+    shot("06-card-fim-do-tempo")
+    if visible("Concluir e salvar nota"):
+        check("card mostra 'O que foi feito nesse periodo?'", visible("O que foi feito nesse período?"))
+        check("campo nao foi recriado (texto mantido)", visible(regex=r"Durante a contagem.*"))
+    else:
+        note("aviso: o uiautomator nao enxerga o card; conferindo pelo historico")
+    type_in_card(" e terminei")
+    if not card_button("Concluir e salvar nota"):
+        back()
+        if card():
+            back()
+    time.sleep(2)
+    check("card sai da tela ao concluir", card() is None and pill() is None)
+    check("sem notificacao fantasma depois de concluir",
+          wait_for("sem notificacao", lambda: not has_ongoing() and "Tempo encerrado" not in notifications(), 8))
 
 
 def stopwatch_flow():
-    """Cronômetro: 40 s rodando, 60 s pausado, 25 s rodando. A duração certa é 00:01 (65 s);
-    se a pausa contasse, seria 00:02."""
+    """Cronômetro pela pílula: arrastar, pausar e retomar no botão da pílula, Finalizar no card.
+    Rodando ~40 s + ~25 s, pausado 60 s: a duração certa é 00:01; se a pausa contasse, 00:02."""
+    open_app()
+    started = time.time()
     start_session("Leitura", "Cronômetro")
-    check("cronometro em andamento", visible("Cronômetro") and visible("00:00"))
-    time.sleep(38)
-    tap("Pausar")
-    check("cronometro pausado", visible("Retomar") and visible("Pausado"))
-    shot("07-cronometro-pausado")
-    check("notificacao mostra pausado", "Pausado" in notifications())
-    time.sleep(60)
-    tap("Retomar")
-    check("cronometro retomado", visible("Pausar"))
-    time.sleep(24)
-    tap("Finalizar")
     time.sleep(2)
-    check("duracao coerente com a pausa (00:01)", visible("00:01"))
-    shot("08-cronometro-finalizado")
-    conclude_note(None, prefix="08-")
+    f = pill()
+    check("pilula do cronometro", f is not None)
+    if f:
+        x1, y1, x2, y2 = f
+        sx, sy = x1 + int(24 * density()), (y1 + y2) // 2
+        adb("shell", "input", "swipe", str(sx), str(sy), "150", str(sy + 400), "700")
+        time.sleep(2)
+        g = pill()
+        note(f"pilula antes {f}, depois do arraste {g}")
+        check("pilula arrastada encosta na borda esquerda", g is not None and g[0] <= 5 and g[1] > y1 + 200)
+        shot("07-pilula-arrastada")
+    time.sleep(max(0, 40 - (time.time() - started)))
+    tap_pill_toggle()
+    check("pausar pela pilula", wait_for("pausado", lambda: "Pausado" in notifications(), 8))
+    shot("08-pilula-pausada")
+    time.sleep(60)
+    tap_pill_toggle()
+    check("retomar pela pilula", wait_for("retomado", lambda: "Pausado" not in notifications(), 8))
+    time.sleep(22)
+    tap_pill_body()
+    check("card aberto pela pilula", card() is not None)
+    shot("09-card-com-acoes")
+    if not card_button("Finalizar"):
+        fail("botao Finalizar do card")
+    time.sleep(2)
+    shot("10-card-depois-de-finalizar")
+    if not card_button("Concluir e salvar nota"):
+        back()
+        if card():
+            back()
+    time.sleep(2)
+    check("card de nota concluido", card() is None)
 
 
 def kill_flow():
-    """Processo morto no meio de um cronômetro: o tempo continua certo, vindo do banco."""
+    """Processo morto no meio de um cronômetro: o serviço volta, a pílula reaparece e o tempo
+    continua certo, vindo do banco."""
+    open_app()
     start_session("Projeto", "Cronômetro")
-    time.sleep(8)
-    adb("shell", "input", "keyevent", "3")
-    time.sleep(2)
+    time.sleep(6)
+    check("pilula antes de matar o processo", pill() is not None)
     before = app_pid()
     adb("root")
     time.sleep(3)
@@ -423,39 +537,78 @@ def kill_flow():
     adb("shell", "kill", "-9", before)
     time.sleep(3)
     note(f"processo {before} encerrado; agora: '{app_pid()}'")
-    time.sleep(62)
-    note(f"depois de 1 minuto: processo '{app_pid()}', notificacao fixa: {has_ongoing()}")
+    back_alive = wait_for("pilula de volta", lambda: pill() is not None, 60, step=4)
+    note(f"processo depois: '{app_pid()}', notificacao fixa: {has_ongoing()}")
+    check("pilula volta depois de o processo morrer", back_alive)
+    shot("11-pilula-depois-do-processo-morto")
+    time.sleep(max(0, 70 - 6))
+    # Tela apagada e ligada: o visor é redesenhado na hora.
+    adb("shell", "input", "keyevent", "223")
+    time.sleep(4)
+    adb("shell", "input", "keyevent", "224")
+    time.sleep(2)
+    adb("shell", "wm", "dismiss-keyguard")
+    time.sleep(2)
+    check("pilula na tela depois de ligar a tela", pill() is not None)
+    shot("12-pilula-apos-ligar-a-tela")
+
+    # Card: anotar e minimizar com Voltar.
+    tap_pill_body()
+    check("card aberto", card() is not None)
+    type_in_card("Apos kill")
+    minimize_card()
+    check("Voltar minimiza o card", card() is None and pill() is not None)
+
     open_app()
     time.sleep(2)
+    check("com o app na tela, a pilula some", pill() is None)
     check("tempo preservado depois de o processo morrer", visible("Projeto") and visible(regex=r"00:0[1-9]"))
-    shot("09-depois-do-processo-morto")
-    check("notificacao fixa de volta", wait_for("notificacao", has_ongoing, 10))
+    check("anotacao do card aparece no app", visible("Apos kill"))
+    shot("13-app-com-sessao-ativa")
+    tap("Finalizar")
+    time.sleep(2)
+    conclude_note(None, prefix="13-")
 
-    # Finalizar pelo botão da notificação.
-    adb("shell", "input", "keyevent", "3")
-    time.sleep(1.5)
-    expand_notifications()
-    # A notificação silenciosa aparece recolhida: arrastar para baixo sobre ela mostra os botões.
-    rows = find("Projeto")
-    if rows:
-        x, y = center(rows[0])
-        adb("shell", "input", "swipe", str(x), str(y), str(x), str(y + 350), "400")
-        time.sleep(1.5)
-    shot("10-notificacao-com-acoes")
-    check("notificacao com Pausar e Finalizar", visible(regex=r"(?i)pausar") and visible(regex=r"(?i)finalizar"))
-    if not tap(regex=r"(?i)finalizar", wait=6, optional=True, scrolls=0):
-        note("aviso: botao Finalizar da notificacao nao encontrado; finalizando pelo app")
-        collapse_notifications()
-        open_app()
-        tap("Finalizar")
+
+def no_overlay_flow():
+    """Sem a permissão de sobreposição o app segue no modo notificação, sem quebrar; e se ela for
+    revogada no meio, a pílula some e a sessão continua."""
+    adb("shell", "appops", "set", PKG, "SYSTEM_ALERT_WINDOW", "deny")
+    time.sleep(1)
+    start_session("Sem janela", "Cronômetro")
+    check("sem sobreposicao o app fica na frente", visible("Cronômetro") and pill() is None)
+    shot("14-sem-sobreposicao")
+    tap("Finalizar")
+    time.sleep(2)
+    conclude_note("Modo notificacao", prefix="14-")
+
+    adb("shell", "appops", "set", PKG, "SYSTEM_ALERT_WINDOW", "allow")
+    time.sleep(1)
+    start_session("Revogar", "Cronômetro")
+    time.sleep(2)
+    check("pilula com a permissao de volta", pill() is not None)
+    adb("shell", "appops", "set", PKG, "SYSTEM_ALERT_WINDOW", "deny")
+    time.sleep(1)
+    adb("shell", "input", "keyevent", "223")
     time.sleep(3)
-    conclude_note("Apos kill", prefix="10-")
+    adb("shell", "input", "keyevent", "224")
+    time.sleep(2)
+    adb("shell", "wm", "dismiss-keyguard")
+    time.sleep(3)
+    check("permissao revogada no meio: app vivo e sessao na notificacao", app_pid() != "" and has_ongoing())
+    open_app()
+    check("sessao continua depois de revogar", visible("Revogar"))
+    tap("Finalizar")
+    time.sleep(2)
+    conclude_note(None, prefix="15-")
+    adb("shell", "appops", "set", PKG, "SYSTEM_ALERT_WINDOW", "allow")
 
 
 def history_flow(had_old):
     go_history()
-    shot("11-historico")
-    for text in ("Estudar", "Revisei capitulo 3", "Leitura", "sem anotação", "Projeto", "Apos kill"):
+    shot("16-historico")
+    for text in ("Estudar", "Durante a contagem e terminei", "Leitura", "sem anotação", "Projeto",
+                 "Apos kill", "Sem janela", "Modo notificacao"):
         check(f"historico mostra '{text}'", visible(text))
     check("total do dia com plural", visible(regex=r"\d+ sessões · \d\d:\d\d"))
     if had_old:
@@ -464,13 +617,14 @@ def history_flow(had_old):
     # Filtro por atividade com soma.
     tap("Estudar")
     check("filtro por atividade (1 sessao)", visible("1 sessão") and not visible("Apos kill"))
-    shot("12-historico-filtrado")
+    shot("17-historico-filtrado")
     tap("Todas")
 
-    # Corrigir a duração e editar a nota.
+    # Duração do cronômetro com pausa, depois correção da duração e da nota.
     tap("Leitura", last=True)
     check("sessao aberta pelo historico", visible("Duração (HH:MM)"))
-    shot("13-sessao-do-historico")
+    check("duracao coerente com a pausa (00:01)", visible("00:01"))
+    shot("18-sessao-do-historico")
     tap_field("Duração (HH:MM)", 0)
     adb("shell", "input", "keyevent", "123")
     erase(8)
@@ -489,7 +643,7 @@ def history_flow(had_old):
     tap("Leitura", last=True)
     tap("Excluir sessão")
     check("aviso de sessao excluida com Desfazer", visible("Sessão excluída") and visible("Desfazer"))
-    shot("14-sessao-excluida")
+    shot("19-sessao-excluida")
     tap("Desfazer")
     time.sleep(1.5)
     check("Desfazer devolve a sessao", visible("Corrigido"))
@@ -498,16 +652,32 @@ def history_flow(had_old):
 
 def extras_flow():
     tap("Permissões")
-    check("tela de permissoes pelo Inicio", visible("Bateria sem restrições"))
-    shot("15-permissoes")
+    check("tela de permissoes pelo Inicio", visible("Sobreposição") and visible("Bateria sem restrições"))
+    shot("20-permissoes")
     back()
-    # Tema escuro, seguindo o sistema.
+    # Tema escuro, seguindo o sistema, com a pílula escura.
     adb("shell", "cmd", "uimode", "night", "yes")
     time.sleep(3)
-    shot("16-inicio-escuro")
+    shot("21-inicio-escuro")
     go_history()
-    shot("17-historico-escuro")
+    shot("22-historico-escuro")
     back()
+    start_session("Noite", "Cronômetro")
+    time.sleep(3)
+    shot("23-pilula-escura")
+    tap_pill_body()
+    shot("24-card-escuro")
+    if not card_button("Finalizar"):
+        open_app()
+        tap("Finalizar")
+    time.sleep(2)
+    if card():
+        if not card_button("Concluir e salvar nota"):
+            back()
+            if card():
+                back()
+    else:
+        conclude_note(None, prefix="24-")
     adb("shell", "cmd", "uimode", "night", "no")
     time.sleep(2)
 
@@ -526,6 +696,8 @@ def walk(apk, old_apk):
     countdown_flow()
     stopwatch_flow()
     kill_flow()
+    no_overlay_flow()
+    open_app()
     history_flow(bool(old_apk))
     extras_flow()
 

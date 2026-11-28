@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="dot_done">#80D4DA</color>
+    <!-- Janela flutuante (tema escuro). -->
+    <color name="overlay_bg">#1B2121</color>
+    <color name="overlay_stroke">#3F4949</color>
+    <color name="overlay_text">#DEE3E3</color>
+    <color name="overlay_text_secondary">#BEC8C9</color>
+    <color name="overlay_accent">#80D4DA</color>
+</resources>

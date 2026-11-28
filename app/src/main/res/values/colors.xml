@@ -3,4 +3,14 @@
     <color name="brand">#00696E</color>
     <color name="window_light">#F7FAFA</color>
     <color name="window_dark">#0F1414</color>
+    <!-- Ponto de estado: verde rodando, amarelo pausado, azul concluído. -->
+    <color name="dot_running">#2E9E5B</color>
+    <color name="dot_paused">#E0A800</color>
+    <color name="dot_done">#00696E</color>
+    <!-- Janela flutuante (tema claro). -->
+    <color name="overlay_bg">#FFFFFF</color>
+    <color name="overlay_stroke">#BEC8C9</color>
+    <color name="overlay_text">#181C1C</color>
+    <color name="overlay_text_secondary">#3F4949</color>
+    <color name="overlay_accent">#00696E</color>
 </resources>

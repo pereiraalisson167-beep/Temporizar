@@ -58,6 +58,7 @@ fun PermissionsScreen(firstRun: Boolean, onDone: () -> Unit) {
     val notifications = remember(refresh) { Permissions.notificationsAllowed(context) }
     val battery = remember(refresh) { Permissions.batteryUnrestricted(context) }
     val exact = remember(refresh) { Permissions.exactAlarmsAllowed(context) }
+    val overlay = remember(refresh) { Permissions.overlayAllowed(context) }
 
     val askNotifications = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { refresh++ }
 
@@ -95,6 +96,14 @@ fun PermissionsScreen(firstRun: Boolean, onDone: () -> Unit) {
                     }
                 )
             }
+            PermissionCard(
+                title = "Sobreposição",
+                description = "Mostra a pílula flutuante com o tempo sobre qualquer app e o card para anotar.",
+                granted = overlay,
+                onAllow = { open(context, Permissions.overlayRequest(context)) },
+                hint = "Se aparecer \"configuração restrita\" (app instalado por arquivo): Configurações > Apps > " +
+                    "Temporizar > ⋮ > Permitir configurações restritas. Depois volte aqui e toque de novo."
+            )
             PermissionCard(
                 title = "Bateria sem restrições",
                 description = "Evita que o sistema (MyUX) encerre a contagem em segundo plano.",

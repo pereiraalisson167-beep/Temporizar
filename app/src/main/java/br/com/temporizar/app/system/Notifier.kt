@@ -79,7 +79,13 @@ class Notifier(private val context: Context) {
         val builder = NotificationCompat.Builder(context, CHANNEL_SESSION)
             .setSmallIcon(R.drawable.ic_stat_timer)
             .setContentTitle(session?.taskName ?: "Temporizar")
-            .setContentText(if (session != null) timeText(session, now) else "Sessão em andamento")
+            .setContentText(
+                when {
+                    session == null -> "Sessão em andamento"
+                    !session.isActive -> "Tempo encerrado · ${TimeEngine.formatDuration(session.durationMs ?: session.accumulatedMs)} · anote o que foi feito"
+                    else -> timeText(session, now)
+                }
+            )
             .setOngoing(true)
             .setOnlyAlertOnce(true)
             .setSilent(true)
@@ -89,7 +95,7 @@ class Notifier(private val context: Context) {
             .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
             .setForegroundServiceBehavior(NotificationCompat.FOREGROUND_SERVICE_IMMEDIATE)
             .setContentIntent(openApp())
-        if (session != null) {
+        if (session != null && session.isActive) {
             if (session.statusEnum == Status.RODANDO) {
                 builder.addAction(0, "Pausar", actionBroadcast(ActionReceiver.ACTION_PAUSE, session.id, 11))
             } else {

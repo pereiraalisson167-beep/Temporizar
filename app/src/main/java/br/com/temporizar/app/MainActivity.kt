@@ -10,6 +10,7 @@ import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.remember
 import androidx.lifecycle.lifecycleScope
+import br.com.temporizar.app.system.Permissions
 import br.com.temporizar.app.system.SessionService
 import br.com.temporizar.app.ui.AppRoot
 import br.com.temporizar.app.ui.LocalController
@@ -45,6 +46,7 @@ class MainActivity : ComponentActivity() {
 
     override fun onStart() {
         super.onStart()
+        app.appVisible.value = true
         // A tela aberta é o momento certo de ligar o serviço em primeiro plano.
         lifecycleScope.launch {
             runCatching {
@@ -53,8 +55,15 @@ class MainActivity : ComponentActivity() {
         }
     }
 
+    override fun onStop() {
+        app.appVisible.value = false
+        super.onStop()
+    }
+
+    /** Com a sobreposição permitida, o app sai da frente e fica só a pílula flutuante. */
     private fun onSessionStarted() {
         SessionService.start(this)
+        if (Permissions.overlayAllowed(this)) moveTaskToBack(true)
     }
 
     /** Botões da notificação: Finalizar e "Tempo encerrado — toque para anotar". */

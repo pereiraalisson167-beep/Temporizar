@@ -68,6 +68,8 @@ class SessionController(
 
     suspend fun activeNow(): Session? = dao.active()
 
+    suspend fun byId(id: Long): Session? = dao.byId(id)
+
     fun observe(id: Long): Flow<Session?> = dao.observeById(id)
 
     fun finished(): Flow<List<Session>> = dao.observeFinished()

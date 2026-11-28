@@ -9,6 +9,7 @@ import br.com.temporizar.app.system.Notifier
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.launch
 
 /** Etiqueta dos avisos do app no log (o teste no emulador reprova qualquer "Falha" registrada). */
@@ -23,6 +24,9 @@ class TemporizarApp : Application() {
     val notifier: Notifier by lazy { Notifier(this) }
 
     val alarm: EndAlarm by lazy { EndAlarm(this) }
+
+    /** O app está na tela: a janela flutuante some enquanto isso, para não cobrir o próprio app. */
+    val appVisible = MutableStateFlow(false)
 
     val controller: SessionController by lazy {
         SessionController(database.sessions(), AndroidClock(this), alarm, notifier, scope)
