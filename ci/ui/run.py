@@ -691,7 +691,12 @@ def walk(apk, old_apk):
     if old_apk:
         install(old_apk, "versao publicada")
         old_version_flow()
+        # Avisos da versão publicada ficam à parte: a rodada avalia só a versão nova.
+        old_warnings = adb("logcat", "-d", "-s", "Temporizar:W").stdout.decode("utf-8", "ignore")
+        with open(os.path.join(OUT, "avisos-da-versao-publicada.txt"), "w") as f:
+            f.write(old_warnings)
         install(apk, "versao nova por cima")
+        adb("logcat", "-c")
         open_app()
         check("atualizacao nao repete a tela de permissoes", not visible("Continuar"))
         check("atualizacao abre no Inicio", visible("Iniciar"))
