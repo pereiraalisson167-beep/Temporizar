@@ -6,9 +6,9 @@ Primeira leitura ao retomar. A especificação viva está em `CLAUDE.md`.
 - **Fase 1 (0.1.0)**: CI verde no emulador (API 34). `main` em 0be6af1 aguarda publicação.
 - **Fase 2 (0.2.0)**: CI verde no emulador (API 34) em 28/11/2026, no ramo `dev` (c5b570e).
   Falta: publicar a 0.1.0, rodar de novo o teste de atualização 0.1.0 → 0.2.0 e publicar a 0.2.0.
-- **Bloqueio atual (dono)**: o segredo `TEMPORIZADOR_KEY` chegou vazio ao build (versão saiu como
+- **Bloqueio atual (dono)**: o segredo `TEMPORIZAR_KEY` chegou vazio ao build (versão saiu como
   `teste-1`, não instalar). Conferir em Settings > Secrets and variables > Actions > Secrets e
-  aprovar o build pendente (run 46192472519). Execuções cujo commit muda arquivo de workflow ficam
+  aprovar o build pendente (run 46199644539). Execuções cujo commit muda arquivo de workflow ficam
   em "action_required" até o dono aprovar.
 
 ## Versões publicadas
@@ -17,7 +17,7 @@ Primeira leitura ao retomar. A especificação viva está em `CLAUDE.md`.
 | — | — | — | nenhuma ainda |
 
 ## Decisões e valores padrão (o que a especificação não fixou)
-- Segredo do repositório: `TEMPORIZADOR_KEY` (nome dado pelo dono). O workflow o entrega aos scripts
+- Segredo do repositório: `TEMPORIZAR_KEY` (nome dado pelo dono). O workflow o entrega aos scripts
   como `KEYSTORE_PASSWORD`. Mínimo de 12 caracteres; a chave é criada no primeiro build em `main`
   e gravada em `keystore/temporizar-release.p12` (alias `temporizar`).
 - Nome da atividade é obrigatório para iniciar ("Digite o nome da atividade").

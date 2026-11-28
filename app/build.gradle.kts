@@ -10,7 +10,7 @@ plugins {
 val ciVersionCode = (project.findProperty("ciVersionCode") as String?)?.toIntOrNull() ?: 1
 
 // Assinatura: a chave fica em keystore/ (protegida por senha) e a senha vem do segredo
-// TEMPORIZADOR_KEY do repositório (lido aqui como KEYSTORE_PASSWORD). Sem os dois, o build
+// TEMPORIZAR_KEY do repositório (lido aqui como KEYSTORE_PASSWORD). Sem os dois, o build
 // usa uma assinatura de teste.
 val releaseKeystore = rootProject.file("keystore/temporizar-release.p12")
 val releaseKeystorePassword: String? = System.getenv("KEYSTORE_PASSWORD")?.takeIf { it.isNotBlank() }
