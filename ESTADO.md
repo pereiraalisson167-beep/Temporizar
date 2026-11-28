@@ -3,9 +3,13 @@
 Primeira leitura ao retomar. A especificação viva está em `CLAUDE.md`.
 
 ## Onde estamos
-- **Fase 1 (0.1.0)**: CI verde no emulador (API 34) em 28/11/2026; publicando a 0.1.0.
-- **Fase 2 (0.2.0)**: código no ramo local `fase2`, a enviar para `dev` depois da 0.1.0.
-- Acesso ao GitHub: liberado pelo dono em 28/11/2026 (app do Claude instalado no repositório).
+- **Fase 1 (0.1.0)**: CI verde no emulador (API 34). `main` em 0be6af1 aguarda publicação.
+- **Fase 2 (0.2.0)**: CI verde no emulador (API 34) em 28/11/2026, no ramo `dev` (c5b570e).
+  Falta: publicar a 0.1.0, rodar de novo o teste de atualização 0.1.0 → 0.2.0 e publicar a 0.2.0.
+- **Bloqueio atual (dono)**: o segredo `TEMPORIZADOR_KEY` chegou vazio ao build (versão saiu como
+  `teste-1`, não instalar). Conferir em Settings > Secrets and variables > Actions > Secrets e
+  aprovar o build pendente (run 46192472519). Execuções cujo commit muda arquivo de workflow ficam
+  em "action_required" até o dono aprovar.
 
 ## Versões publicadas
 | Versão | Tag | Data | Observação |
@@ -33,6 +37,18 @@ Primeira leitura ao retomar. A especificação viva está em `CLAUDE.md`.
 - Ícone: cronômetro vetorial adaptativo com camada monocromática.
 - Após atualização do app (MY_PACKAGE_REPLACED) e no boot: recupera a sessão e religa o serviço.
 
+## Decisões da Fase 2 (janela flutuante)
+- Pílula some enquanto o próprio app está na tela e volta quando ele sai da frente.
+- Posição padrão da pílula: borda direita, a 28% da altura; ao soltar encosta na borda mais
+  próxima e o lado e a altura ficam lembrados (também depois de girar a tela).
+- Card: largura de até 360 dp (tela − 16 dp), no topo central abaixo da barra de status e do furo.
+- Toque na pílula abre o card já com o teclado; Voltar minimiza (no card de fim, Voltar conclui).
+- Fim do tempo: o card "O que foi feito nesse período?" abre sozinho com o teclado; se o card já
+  estava aberto, o texto fica e "Minimizar" vira "Concluir e salvar nota" (colisão da seção 6).
+- O aviso "Tempo encerrado" (som e vibração) aparece por cima do topo do card por alguns segundos.
+- Sem permissão de sobreposição, ou se ela for revogada no meio, o app segue pela notificação.
+- Ponto: verde rodando, amarelo pausado, azul-petróleo concluído.
+
 ## Como o tempo funciona (resumo técnico)
 - `domain/TimeEngine.kt`: funções puras, testadas em `TimeEngineTest` e `FormatsTest` (29 testes,
   rodam também fora do Android).
@@ -50,7 +66,8 @@ Primeira leitura ao retomar. A especificação viva está em `CLAUDE.md`.
   Expansão global prevista para 2027. Reconferir antes de cada release.
 
 ## Pendências
-- Fase 1: release 0.1.0.
-- Fase 2: janela flutuante (seção 5 do CLAUDE.md).
+- Publicar 0.1.0 e 0.2.0 (depende do segredo).
+- Correção já em `dev` (entra na 0.2.0): permissões da primeira abertura podiam aparecer duas
+  vezes se a tela fosse recriada antes de tocar em Continuar.
 - Só o celular real confirma: comportamento da MyUX com bateria restrita, som/vibração do canal
   "Fim do tempo", reinício real do aparelho.
