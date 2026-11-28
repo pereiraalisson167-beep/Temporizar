@@ -224,10 +224,16 @@ class SessionController(
 
     private suspend fun finishLocked(s: Session, run: Run, now: Clock): Session? {
         val f = TimeEngine.finish(run, now)
-        val changed = dao.finish(s.id, f.endedAtWall, f.durationMs, now.wall)
-        if (changed == 0) return null
-        alarm.cancel()
+        // Marca "aguardando nota" antes do UPDATE: assim o estado passa direto de Rodando para
+        // AguardandoNota, sem um instante de Ocioso no meio (que faria o serviço se encerrar).
+        val previous = awaitingNote.value
         awaitingNote.value = s.id
+        val changed = dao.finish(s.id, f.endedAtWall, f.durationMs, now.wall)
+        if (changed == 0) {
+            awaitingNote.value = previous
+            return null
+        }
+        alarm.cancel()
         return dao.byId(s.id)
     }
 

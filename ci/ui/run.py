@@ -484,10 +484,10 @@ def countdown_flow():
 
 def stopwatch_flow():
     """Cronômetro pela pílula: arrastar, pausar e retomar no botão da pílula, Finalizar no card.
-    Rodando ~40 s + ~25 s, pausado 60 s: a duração certa é 00:01; se a pausa contasse, 00:02."""
+    Rodando ~40 s + ~35 s, pausado 60 s: a duração certa é 00:01; se a pausa contasse, 00:02."""
     open_app()
-    started = time.time()
     start_session("Leitura", "Cronômetro")
+    started = time.time()
     time.sleep(2)
     f = pill()
     check("pilula do cronometro", f is not None)
@@ -507,7 +507,7 @@ def stopwatch_flow():
     time.sleep(60)
     tap_pill_toggle()
     check("retomar pela pilula", wait_for("retomado", lambda: "Pausado" not in notifications(), 8))
-    time.sleep(22)
+    time.sleep(30)
     tap_pill_body()
     check("card aberto pela pilula", card() is not None)
     shot("09-card-com-acoes")
