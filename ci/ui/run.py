@@ -619,9 +619,9 @@ def history_flow(had_old):
     if had_old:
         check("historico da versao anterior mantido", visible("Leitura antiga") and visible("Antes da atualizacao"))
 
-    # Filtro por atividade com soma.
-    tap("Estudar")
-    check("filtro por atividade (1 sessao)", visible("1 sessão") and not visible("Apos kill"))
+    # Filtro por atividade com soma (o primeiro "Projeto" na tela é o botão do filtro).
+    tap("Projeto")
+    check("filtro por atividade (1 sessao)", visible("1 sessão") and visible("Apos kill") and not visible("Modo notificacao"))
     shot("17-historico-filtrado")
     tap("Todas")
 

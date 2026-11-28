@@ -204,12 +204,22 @@ private fun DurationField(session: Session) {
 fun NoteField(sessionId: Long, initial: String, label: String, minLines: Int) {
     val controller = LocalController.current
     var text by rememberSaveable(sessionId) { mutableStateOf(initial) }
-    var saved by remember(sessionId) { mutableStateOf(initial) }
+    // Último valor que esta tela gravou (ou leu) do banco.
+    var saved by rememberSaveable(sessionId) { mutableStateOf(initial) }
+    // A nota mudou fora daqui (card flutuante, ou a tela foi recriada depois de o Android encerrar
+    // o app): o banco manda, para nunca gravar um texto antigo por cima.
+    LaunchedEffect(sessionId, initial) {
+        if (initial != saved) {
+            text = initial
+            saved = initial
+        }
+    }
     LaunchedEffect(sessionId, text) {
         if (text == saved) return@LaunchedEffect
         delay(500)
-        controller.saveNote(sessionId, text)
-        saved = text
+        val value = text
+        saved = value
+        controller.saveNote(sessionId, value)
     }
     val latest by rememberUpdatedState(text)
     DisposableEffect(sessionId) {
