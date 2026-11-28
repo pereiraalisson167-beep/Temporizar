@@ -2,7 +2,7 @@
 
 ## 0. Como trabalhar comigo
 - Faço tudo pelo celular (Moto G35 5G), sem computador. Fale em português, direto, e me entregue sempre link ou texto pronto.
-- Repositório: `pereiraalisson167-beep/temporizar` (já criado, com README). Se não estiver anexado à sessão, anexe com permissão de escrita. O segredo TEMPORIZADOR_KEY  já está cadastrado.
+- Repositório: `pereiraalisson167-beep/temporizar` (já criado, com README). Se não estiver anexado à sessão, anexe com permissão de escrita. O segredo TEMPORIZAR_KEY já está cadastrado (nome corrigido pelo dono em 28/11/2026).
 - Se a skill `app-android-pelo-celular` estiver disponível, carregue e siga o processo dela; o que ela manda pedir no começo já está respondido aqui. Se não estiver, siga a seção 9.
 - Não me pergunte de novo o que está decidido. O que faltar vira valor padrão explícito, anotado no ESTADO.md e na mensagem de entrega. Pergunte só o que realmente bloquear.
 - Primeiro passo: salve este documento como `CLAUDE.md` na raiz (especificação viva) e crie `ESTADO.md` (decisões, versões publicadas, pendências). Mantenha os dois atualizados: são a primeira leitura ao retomar.

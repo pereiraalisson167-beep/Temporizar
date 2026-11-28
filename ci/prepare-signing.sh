@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Prepara a chave que assina o APK.
 #
-# - A senha vem do segredo TEMPORIZADOR_KEY do repositório (só o dono a conhece), recebida aqui
+# - A senha vem do segredo TEMPORIZAR_KEY do repositório (só o dono a conhece), recebida aqui
 #   na variável KEYSTORE_PASSWORD.
 # - Na primeira vez, a chave é criada aqui mesmo e gravada em keystore/, protegida por essa senha.
 # - Sem o segredo, o build continua com uma assinatura temporária (serve só para teste).
@@ -19,12 +19,12 @@ print(", ".join(sorted(k for k in d if k.lower() != "github_token")) or "(nenhum
 
 if [ -z "${KEYSTORE_PASSWORD:-}" ]; then
   out "signed=false"
-  echo "::warning::Segredo TEMPORIZADOR_KEY não cadastrado em Settings > Secrets and variables > Actions > Secrets: APK com assinatura temporária (apenas para teste). Segredos que o workflow enxerga: $(names SECRETS_JSON). Variáveis: $(names VARS_JSON)."
+  echo "::warning::Segredo TEMPORIZAR_KEY não cadastrado em Settings > Secrets and variables > Actions > Secrets: APK com assinatura temporária (apenas para teste). Segredos que o workflow enxerga: $(names SECRETS_JSON). Variáveis: $(names VARS_JSON)."
   exit 0
 fi
 
 if [ "${#KEYSTORE_PASSWORD}" -lt 12 ]; then
-  echo "::error::A senha em TEMPORIZADOR_KEY é curta demais (mínimo de 12 caracteres)."
+  echo "::error::A senha em TEMPORIZAR_KEY é curta demais (mínimo de 12 caracteres)."
   exit 1
 fi
 
@@ -52,7 +52,7 @@ if [ ! -f "$KS" ]; then
 fi
 
 if ! keytool -list -keystore "$KS" -storetype PKCS12 -storepass:env KEYSTORE_PASSWORD -alias temporizar > /dev/null 2>&1; then
-  echo "::error::A senha em TEMPORIZADOR_KEY não abre a chave de assinatura existente. Use a mesma senha cadastrada da primeira vez."
+  echo "::error::A senha em TEMPORIZAR_KEY não abre a chave de assinatura existente. Use a mesma senha cadastrada da primeira vez."
   exit 1
 fi
 

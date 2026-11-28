@@ -18,6 +18,6 @@ else
   gh release create "teste-${BUILD}" temporizar.apk \
     --target "${GITHUB_SHA}" \
     --title "TESTE ${VERSION} (${BUILD}) - assinatura temporária" \
-    --notes "Versão apenas para teste. **Não instale no celular**: esta versão não aceita atualização por cima. Cadastre o segredo TEMPORIZADOR_KEY no repositório para gerar a versão definitiva." \
+    --notes "Versão apenas para teste. **Não instale no celular**: esta versão não aceita atualização por cima. Cadastre o segredo TEMPORIZAR_KEY no repositório para gerar a versão definitiva." \
     --prerelease
 fi
