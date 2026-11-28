@@ -435,7 +435,14 @@ def kill_flow():
     adb("shell", "input", "keyevent", "3")
     time.sleep(1.5)
     expand_notifications()
+    # A notificação silenciosa aparece recolhida: arrastar para baixo sobre ela mostra os botões.
+    rows = find("Projeto")
+    if rows:
+        x, y = center(rows[0])
+        adb("shell", "input", "swipe", str(x), str(y), str(x), str(y + 350), "400")
+        time.sleep(1.5)
     shot("10-notificacao-com-acoes")
+    check("notificacao com Pausar e Finalizar", visible(regex=r"(?i)pausar") and visible(regex=r"(?i)finalizar"))
     if not tap(regex=r"(?i)finalizar", wait=6, optional=True, scrolls=0):
         note("aviso: botao Finalizar da notificacao nao encontrado; finalizando pelo app")
         collapse_notifications()
@@ -456,7 +463,7 @@ def history_flow(had_old):
 
     # Filtro por atividade com soma.
     tap("Estudar")
-    check("filtro por atividade (1 sessao)", visible("1 sessão") and not visible("Projeto"))
+    check("filtro por atividade (1 sessao)", visible("1 sessão") and not visible("Apos kill"))
     shot("12-historico-filtrado")
     tap("Todas")
 
