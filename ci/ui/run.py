@@ -693,6 +693,8 @@ def walk(apk, old_apk):
         old_version_flow()
         install(apk, "versao nova por cima")
         open_app()
+        check("atualizacao nao repete a tela de permissoes", not visible("Continuar"))
+        check("atualizacao abre no Inicio", visible("Iniciar"))
     else:
         install(apk, "versao nova")
         open_app()
