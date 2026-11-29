@@ -10,7 +10,10 @@ Primeira leitura ao retomar. A especificação viva está em `CLAUDE.md`.
   reinício do celular no meio de uma regressiva (aviso "Sessão retomada depois do reinício" e
   duração editável), girar a tela, pílula sobre outros apps (inclusive em tela dividida), pausar
   e retomar, cronômetro com a tela apagada, excluir com Desfazer. Dono respondeu "ok, próxima fase".
-- **Fase 3 (1.0.0)**: em andamento no ramo `dev` (29/11/2026).
+- **Fase 3 (1.0.0)**: publicada em 29/11/2026 (v1.0.0-5). CI verde no emulador (API 34), com teste de
+  atualização real 0.2.0 → 1.0.0 (histórico mantido).
+- **Parado aqui**, como manda a seção 8: aguardando o dono testar a 1.0.0 no celular. A Fase 4
+  (categorias, resumo do dia, CSV, backup em arquivo) só quando ele pedir.
 - Segredo da chave: `TEMPORIZAR_KEY` (nome corrigido pelo dono). A chave está em
   `keystore/temporizar-release.p12`; perder ou trocar a senha impede atualizar sem desinstalar.
 - Execuções cujo commit muda arquivo de workflow ficam retidas ("action_required") até o dono
@@ -21,6 +24,7 @@ Primeira leitura ao retomar. A especificação viva está em `CLAUDE.md`.
 |---|---|---|---|
 | 0.1.0 | v0.1.0-3 | 28/11/2026 | Fase 1. versionCode 3, 1,29 MB. Certificado SHA-256 323D0CB0A8A31B023A6D3498C3C3899449CB483891ED6CA51783F4C26A674860 |
 | 0.2.0 | v0.2.0-4 | 28/11/2026 | Fase 2. versionCode 4, 1,32 MB. Mesmo pacote e mesmo certificado da 0.1.0 (conferido com androguard) |
+| 1.0.0 | v1.0.0-5 | 29/11/2026 | Fase 3. versionCode 5, 1,32 MB. Mesmo pacote e mesmo certificado (conferido com androguard) |
 
 ## Decisões e valores padrão (o que a especificação não fixou)
 - Segredo do repositório: `TEMPORIZAR_KEY` (nome dado pelo dono). O workflow o entrega aos scripts
@@ -83,7 +87,8 @@ Primeira leitura ao retomar. A especificação viva está em `CLAUDE.md`.
 - Conferido em 28/11/2026: a exigência está em vigor no Brasil desde 30/09/2026 para apps
   instalados por lojas participantes em aparelhos certificados. A instalação direta de APK ainda
   funciona; algumas reportagens citam aviso de risco extra para desenvolvedor não verificado.
-  Expansão global prevista para 2027. Reconferir antes de cada release.
+  Expansão global prevista para 2027. Reconferido em 29/11/2026, antes da 1.0.0: sem mudança.
+  O dono instalou 0.1.0 e 0.2.0 por APK no Moto G35 sem problema.
 
 ## Pendências
 - Só o celular real confirma: pílula e card sobre outros apps na MyUX, "configuração restrita"
@@ -92,4 +97,9 @@ Primeira leitura ao retomar. A especificação viva está em `CLAUDE.md`.
   tela com a pílula, teclado da Motorola no card.
 - Ponto de atenção visto no emulador: o aviso "Tempo encerrado" cobre o topo do card por alguns
   segundos no fim do tempo.
-- Fase 3 (1.0.0): seção 6 do CLAUDE.md (Colar no card, "Anotar no Temporizar", Compartilhar).
+- Teste da 1.0.0 no Moto G35 (checklist enviado na entrega da Fase 3).
+- Só o celular real confirma na Fase 3: "Anotar no Temporizar" no menu de texto do Chrome/WhatsApp
+  (alguns apps escondem esse menu), o aviso do Android ao ler a área de transferência e o
+  teclado da Motorola com o card.
+- Fase 4 (quando o dono pedir): categorias/projetos, copiar resumo do dia, exportar CSV, backup e
+  restauração em arquivo.
