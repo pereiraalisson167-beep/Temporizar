@@ -9,6 +9,7 @@ import br.com.temporizar.app.domain.Mode
 import br.com.temporizar.app.domain.Run
 import br.com.temporizar.app.domain.Status
 import br.com.temporizar.app.domain.TimeEngine
+import br.com.temporizar.app.domain.appendSnippet
 import br.com.temporizar.app.domain.cleanName
 import br.com.temporizar.app.domain.taskKeyOf
 import br.com.temporizar.app.system.EndAlarm
@@ -189,6 +190,18 @@ class SessionController(
 
     suspend fun saveNote(id: Long, note: String) {
         dao.updateNote(id, note, clock.now().wall)
+    }
+
+    /**
+     * "Anotar no Temporizar" e Compartilhar: anexa o trecho ("• trecho" em linha nova) à nota da
+     * sessão em andamento ou, se ela acabou de terminar, à que aguarda a nota. Grava na hora.
+     * Devolve a sessão anotada, ou null se não houver nenhuma.
+     */
+    suspend fun appendToCurrent(snippet: String): Session? = mutex.withLock {
+        val target = dao.active() ?: awaitingNote.value?.let { dao.byId(it) } ?: return@withLock null
+        val note = appendSnippet(target.note, snippet)
+        if (note != target.note) dao.updateNote(target.id, note, clock.now().wall)
+        target
     }
 
     /** Grava a nota mesmo que a tela já tenha sido fechada. */

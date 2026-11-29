@@ -73,6 +73,21 @@
             android:textColorHint="@color/overlay_text_secondary"
             android:textSize="15sp" />
 
+        <!-- "+ Colar: 'começo do trecho…'": aparece quando há texto copiado (lido com o card em foco). -->
+        <Button
+            android:id="@+id/card_paste"
+            style="?android:attr/borderlessButtonStyle"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_gravity="start"
+            android:ellipsize="end"
+            android:maxLines="1"
+            android:paddingStart="4dp"
+            android:paddingEnd="4dp"
+            android:textAllCaps="false"
+            android:textColor="@color/overlay_accent"
+            android:visibility="gone" />
+
         <TextView
             android:layout_width="match_parent"
             android:layout_height="wrap_content"

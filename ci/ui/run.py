@@ -434,6 +434,93 @@ def minimize_card():
 
 
 # ---------------------------------------------------------------------------------------------
+# Fase 3: anotar durante a contagem
+# ---------------------------------------------------------------------------------------------
+
+def copy_to_clipboard(text):
+    """Copia um texto para a área de transferência do Android pelo campo de nome do Início
+    (Ctrl+A, Ctrl+C) e deixa o campo vazio de novo."""
+    tap_field("Nome da atividade", 0)
+    type_text(text)
+    adb("shell", "input", "keycombination", "113", "29")  # Ctrl+A
+    time.sleep(0.7)
+    adb("shell", "input", "keycombination", "113", "31")  # Ctrl+C
+    time.sleep(1.5)
+    adb("shell", "input", "keycombination", "113", "29")
+    time.sleep(0.5)
+    adb("shell", "input", "keyevent", "67")  # apaga a seleção
+    time.sleep(0.7)
+    hide_keyboard()
+    note(f"copiado para a area de transferencia: {text}")
+
+
+def annotate_from_outside(action, text):
+    """Simula "Anotar no Temporizar" (texto selecionado) ou Compartilhar texto vindo de outro app."""
+    extra = "android.intent.extra.PROCESS_TEXT" if action.endswith("PROCESS_TEXT") else "android.intent.extra.TEXT"
+    out = adb("shell", "am", "start", "-n", PKG + "/.share.AnnotateActivity", "-a", action,
+              "-t", "text/plain", "--es", extra, "'" + text + "'").stdout.decode("utf-8", "ignore")
+    note(f"{action.split('.')[-1]}: {text} -> {out.strip()[-120:]}")
+    time.sleep(2.5)
+
+
+def scroll_to(text=None, regex=None, tries=4):
+    """Rola a tela para baixo até o elemento aparecer. Devolve se ele ficou à vista."""
+    for _ in range(tries):
+        if visible(text, regex):
+            return True
+        scroll(up=True)
+    return visible(text, regex)
+
+
+def annotate_flow():
+    """Colar no card, "Anotar no Temporizar" no texto selecionado e Compartilhar texto."""
+    # Sem sessão em andamento: avisa e oferece abrir o app.
+    annotate_from_outside("android.intent.action.SEND", "Sem sessao")
+    check("sem sessao: aviso e oferta de abrir o app",
+          visible("Nenhuma sessão em andamento") and visible("Abrir o Temporizar"))
+    shot("25-anotar-sem-sessao")
+    tap("Fechar")
+    for action in ("android.intent.action.PROCESS_TEXT", "android.intent.action.SEND"):
+        listed = adb("shell", "cmd", "package", "query-activities", "--brief", "-a", action,
+                     "-t", "text/plain").stdout.decode("utf-8", "ignore")
+        check(f"'Anotar no Temporizar' oferecido pelo Android ({action.split('.')[-1]})",
+              "AnnotateActivity" in listed)
+
+    open_app()
+    copy_to_clipboard("Trecho copiado")
+    start_session("Anotar", "Cronômetro")
+    time.sleep(2)
+    tap_pill_body()
+    check("card aberto para colar", card() is not None)
+    offered = visible("+ Colar: 'Trecho copiado'")
+    check("card oferece '+ Colar' com o começo do trecho", offered)
+    shot("26-card-com-colar")
+    if offered:
+        tap("+ Colar: 'Trecho copiado'")
+        time.sleep(1.5)
+        check("trecho colado como '• trecho' em linha nova", visible(regex=r"(?s)• Trecho copiado"))
+    minimize_card()
+    check("card minimizado depois de colar", card() is None and pill() is not None)
+
+    # Trechos vindos de fora (sem depender de foco), com a pílula na tela.
+    annotate_from_outside("android.intent.action.PROCESS_TEXT", "Trecho selecionado")
+    annotate_from_outside("android.intent.action.SEND", "Trecho compartilhado")
+    tap_pill_body()
+    check("card mostra os trechos anotados por fora",
+          visible(regex=r"(?s).*Trecho copiado.*Trecho selecionado.*Trecho compartilhado.*"))
+    shot("27-card-com-trechos")
+    if not card_button("Finalizar"):
+        fail("botao Finalizar do card")
+    time.sleep(2)
+    if not card_button("Concluir e salvar nota"):
+        back()
+        if card():
+            back()
+    time.sleep(2)
+    check("card concluido depois de anotar", card() is None)
+
+
+# ---------------------------------------------------------------------------------------------
 # Roteiro
 # ---------------------------------------------------------------------------------------------
 
@@ -580,12 +667,21 @@ def no_overlay_flow():
     revogada no meio, a pílula some e a sessão continua."""
     adb("shell", "appops", "set", PKG, "SYSTEM_ALERT_WINDOW", "deny")
     time.sleep(1)
+    open_app()
+    copy_to_clipboard("Outro trecho")
     start_session("Sem janela", "Cronômetro")
     check("sem sobreposicao o app fica na frente", visible("Cronômetro") and pill() is None)
+    offered = scroll_to("+ Colar: 'Outro trecho'")
+    check("tela da sessao oferece '+ Colar' sem a janela flutuante", offered)
+    if offered:
+        tap("+ Colar: 'Outro trecho'")
+        time.sleep(1.5)
+        check("trecho colado na anotacao do app", visible(regex=r"(?s)• Outro trecho"))
     shot("14-sem-sobreposicao")
+    to_top()
     tap("Finalizar")
     time.sleep(2)
-    conclude_note("Modo notificacao", prefix="14-")
+    conclude_note(None, prefix="14-")
 
     adb("shell", "appops", "set", PKG, "SYSTEM_ALERT_WINDOW", "allow")
     time.sleep(1)
@@ -613,15 +709,21 @@ def history_flow(had_old):
     go_history()
     shot("16-historico")
     for text in ("Estudar", "Durante a contagem e terminei", "Leitura", "sem anotação", "Projeto",
-                 "Apos kill", "Sem janela", "Modo notificacao"):
-        check(f"historico mostra '{text}'", visible(text))
+                 "Apos kill", "Sem janela", "Anotar"):
+        check(f"historico mostra '{text}'", scroll_to(text))
+        to_top()
+    check("historico mostra os trechos anotados",
+          scroll_to(regex=r"• Trecho copiado • Trecho selecionado • Trecho compartilhado"))
+    to_top()
+    check("historico mostra o trecho colado sem a janela", scroll_to(regex=r"• Outro trecho"))
+    to_top()
     check("total do dia com plural", visible(regex=r"\d+ sessões · \d\d:\d\d"))
     if had_old:
         check("historico da versao anterior mantido", visible("Leitura antiga") and visible("Antes da atualizacao"))
 
-    # Filtro por atividade com soma (o primeiro "Projeto" na tela é o botão do filtro).
-    tap("Projeto")
-    check("filtro por atividade (1 sessao)", visible("1 sessão") and visible("Apos kill") and not visible("Modo notificacao"))
+    # Filtro por atividade com soma ("Revogar" é a atividade mais recente: o primeiro botão).
+    tap("Revogar")
+    check("filtro por atividade (1 sessao)", visible("1 sessão") and not visible("Apos kill"))
     shot("17-historico-filtrado")
     tap("Todas")
 
@@ -708,6 +810,7 @@ def walk(apk, old_apk):
     countdown_flow()
     stopwatch_flow()
     kill_flow()
+    annotate_flow()
     no_overlay_flow()
     open_app()
     history_flow(bool(old_apk))

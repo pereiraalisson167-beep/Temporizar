@@ -37,6 +37,9 @@ import br.com.temporizar.app.data.Session
 import br.com.temporizar.app.domain.Clock
 import br.com.temporizar.app.domain.Status
 import br.com.temporizar.app.domain.TimeEngine
+import br.com.temporizar.app.domain.appendSnippet
+import br.com.temporizar.app.domain.pasteLabel
+import br.com.temporizar.app.system.ClipboardReader
 import kotlin.math.hypot
 import kotlin.math.roundToInt
 
@@ -51,7 +54,11 @@ import kotlin.math.roundToInt
  *
  * Tudo aqui roda na thread principal.
  */
-class FloatingWindow(private val context: Context, private val listener: Listener) {
+class FloatingWindow(
+    private val context: Context,
+    private val listener: Listener,
+    private val clipboard: ClipboardReader
+) {
 
     interface Listener {
         fun onTogglePause(sessionId: Long)
@@ -95,6 +102,7 @@ class FloatingWindow(private val context: Context, private val listener: Listene
     private val cardTime: TextView = card.findViewById(R.id.card_time)
     private val cardTitle: TextView = card.findViewById(R.id.card_title)
     private val cardNote: EditText = card.findViewById(R.id.card_note)
+    private val cardPaste: Button = card.findViewById(R.id.card_paste)
     private val cardToggle: Button = card.findViewById(R.id.card_toggle)
     private val cardFinish: Button = card.findViewById(R.id.card_finish)
     private val cardMinimize: Button = card.findViewById(R.id.card_minimize)
@@ -104,6 +112,10 @@ class FloatingWindow(private val context: Context, private val listener: Listene
     private var finished = false
     /** Sessão cujo texto está no campo do card (não recriar o campo no meio da digitação). */
     private var noteOwner: Long? = null
+    /** Última versão da nota que o card gravou ou leu do banco (para notar mudanças vindas de fora). */
+    private var cardSaved = ""
+    /** Trecho oferecido no botão "+ Colar". */
+    private var pasteOffer: String? = null
     private var settingText = false
     private var pendingIme = false
 
@@ -121,6 +133,7 @@ class FloatingWindow(private val context: Context, private val listener: Listene
             session?.let { listener.onFinish(it.id) }
         }
         cardMinimize.setOnClickListener { if (finished) conclude() else minimize() }
+        cardPaste.setOnClickListener { paste() }
         cardNote.addTextChangedListener(object : TextWatcher {
             override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) = Unit
             override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) = Unit
@@ -140,6 +153,7 @@ class FloatingWindow(private val context: Context, private val listener: Listene
         val wasFinished = finished
         session = s
         finished = false
+        syncNote(s)
         if (!ensureWindow()) return false
         if (look == Look.NONE || (wasFinished && look == Look.CARD)) toPill()
         render(now)
@@ -150,6 +164,7 @@ class FloatingWindow(private val context: Context, private val listener: Listene
     fun showFinished(s: Session): Boolean {
         session = s
         finished = true
+        syncNote(s)
         if (!ensureWindow()) return false
         if (look != Look.CARD) openCard() else applyCardMode()
         render(null)
@@ -160,6 +175,7 @@ class FloatingWindow(private val context: Context, private val listener: Listene
     fun update(s: Session, now: Clock) {
         if (!isShowing) return
         session = s
+        syncNote(s)
         render(now)
     }
 
@@ -349,12 +365,15 @@ class FloatingWindow(private val context: Context, private val listener: Listene
         val p = params ?: return
         val s = session ?: return
         if (noteOwner != s.id) {
-            settingText = true
-            cardNote.setText(s.note)
-            cardNote.setSelection(cardNote.text.length)
-            settingText = false
+            setNoteText(s.note)
+            cardSaved = s.note
             noteOwner = s.id
+        } else {
+            syncNote(s)
         }
+        // O que foi copiado só pode ser lido com o card em foco (onWindowFocusChanged).
+        pasteOffer = null
+        cardPaste.visibility = View.GONE
         r.removeAllViews()
         r.addView(card)
         look = Look.CARD
@@ -411,13 +430,61 @@ class FloatingWindow(private val context: Context, private val listener: Listene
             cardNote.requestFocus()
             imm?.showSoftInput(cardNote, InputMethodManager.SHOW_IMPLICIT)
         }
+        refreshPaste()
         session?.let { listener.onCardFocused(it.id) }
+    }
+
+    /** Mostra "+ Colar: 'começo do trecho…'" se houver texto copiado (só com o card em foco). */
+    private fun refreshPaste() {
+        val offer = if (look == Look.CARD) clipboard.offer() else null
+        pasteOffer = offer
+        if (offer == null) {
+            cardPaste.visibility = View.GONE
+        } else {
+            cardPaste.text = pasteLabel(offer)
+            cardPaste.visibility = View.VISIBLE
+        }
+    }
+
+    /** Cola o trecho como "• trecho" em linha nova e grava na hora. */
+    private fun paste() {
+        val snippet = pasteOffer ?: return
+        val owner = noteOwner ?: return
+        clipboard.lastPasted = snippet
+        pasteOffer = null
+        cardPaste.visibility = View.GONE
+        val value = appendSnippet(cardNote.text?.toString() ?: "", snippet)
+        setNoteText(value)
+        handler.removeCallbacks(saveNote)
+        cardSaved = value
+        listener.onNoteChanged(owner, value)
+    }
+
+    /**
+     * A nota mudou fora do card ("Anotar no Temporizar", Compartilhar ou o app): o banco manda,
+     * para o card nunca gravar um texto antigo por cima.
+     */
+    private fun syncNote(s: Session) {
+        if (noteOwner != s.id || s.note == cardSaved) return
+        handler.removeCallbacks(saveNote)
+        setNoteText(s.note)
+        cardSaved = s.note
+    }
+
+    private fun setNoteText(value: String) {
+        settingText = true
+        cardNote.setText(value)
+        cardNote.setSelection(cardNote.text.length)
+        settingText = false
     }
 
     private fun flushNote() {
         handler.removeCallbacks(saveNote)
         val owner = noteOwner ?: return
-        listener.onNoteChanged(owner, cardNote.text?.toString() ?: "")
+        val text = cardNote.text?.toString() ?: ""
+        if (text == cardSaved) return
+        cardSaved = text
+        listener.onNoteChanged(owner, text)
     }
 
     private fun hideKeyboard() {

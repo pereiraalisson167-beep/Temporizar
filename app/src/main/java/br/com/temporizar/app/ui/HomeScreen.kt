@@ -336,7 +336,13 @@ private fun ActiveSession(session: Session, padding: PaddingValues) {
                 color = MaterialTheme.colorScheme.error
             )
         }
-        NoteField(sessionId = session.id, initial = session.note, label = "Anotação (opcional)", minLines = 3)
+        NoteField(
+            sessionId = session.id,
+            initial = session.note,
+            label = "Anotação (opcional)",
+            minLines = 3,
+            allowPaste = true
+        )
         Row(verticalAlignment = Alignment.CenterVertically) {
             Icon(
                 Icons.Outlined.Info,

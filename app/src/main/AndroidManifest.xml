@@ -39,6 +39,28 @@
             </intent-filter>
         </activity>
 
+        <!-- "Anotar no Temporizar": menu do texto selecionado e Compartilhar texto de qualquer app. -->
+        <activity
+            android:name=".share.AnnotateActivity"
+            android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboard|keyboardHidden|navigation|uiMode|density"
+            android:excludeFromRecents="true"
+            android:exported="true"
+            android:label="@string/annotate_label"
+            android:noHistory="true"
+            android:taskAffinity=""
+            android:theme="@style/Theme.Temporizar.Translucent">
+            <intent-filter android:label="@string/annotate_label">
+                <action android:name="android.intent.action.PROCESS_TEXT" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="text/plain" />
+            </intent-filter>
+            <intent-filter android:label="@string/annotate_label">
+                <action android:name="android.intent.action.SEND" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="text/plain" />
+            </intent-filter>
+        </activity>
+
         <service
             android:name=".system.SessionService"
             android:exported="false"

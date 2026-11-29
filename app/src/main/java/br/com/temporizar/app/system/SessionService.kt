@@ -61,7 +61,7 @@ class SessionService : Service(), FloatingWindow.Listener {
 
     override fun onCreate() {
         super.onCreate()
-        floating = FloatingWindow(this, this)
+        floating = FloatingWindow(this, this, app.clipboard)
         val filter = IntentFilter().apply {
             addAction(Intent.ACTION_SCREEN_ON)
             addAction(Intent.ACTION_USER_PRESENT)
@@ -169,16 +169,22 @@ class SessionService : Service(), FloatingWindow.Listener {
      * fica até a nota ser concluída. Sem ela, ou com o app na tela, a tela de nota do app assume.
      */
     private suspend fun awaitingNote(id: Long, appVisible: Boolean) {
-        val session = app.controller.byId(id)
-        if (session == null || appVisible || !floating.canDraw()) {
+        if (appVisible || !floating.canDraw()) {
             floating.hide()
             if (app.controller.activeNow() == null) stop()
             return
         }
-        if (floating.showFinished(session)) {
-            app.notifier.showOngoing(session, app.controller.now())
-        } else if (app.controller.activeNow() == null) {
-            stop()
+        // Acompanha a sessão concluída: um trecho anotado por fora ("Anotar no Temporizar",
+        // Compartilhar) aparece no card na hora.
+        app.controller.observe(id).collect { session ->
+            when {
+                session == null -> {
+                    floating.hide()
+                    if (app.controller.activeNow() == null) stop()
+                }
+                floating.showFinished(session) -> app.notifier.showOngoing(session, app.controller.now())
+                app.controller.activeNow() == null -> stop()
+            }
         }
     }
 

@@ -51,6 +51,16 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import java.time.LocalDate
 import java.time.ZoneId
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalWindowInfo
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
+import br.com.temporizar.app.TemporizarApp
+import br.com.temporizar.app.domain.appendSnippet
+import br.com.temporizar.app.domain.pasteLabel
 
 /**
  * Uma sessão concluída. Com [afterFinish], é a tela "O que foi feito nesse período?" que abre no
@@ -114,7 +124,8 @@ fun SessionScreen(id: Long, afterFinish: Boolean, onClose: () -> Unit, onDeleted
                 sessionId = session.id,
                 initial = session.note,
                 label = if (afterFinish) "Anotação" else "O que foi feito",
-                minLines = 6
+                minLines = 6,
+                allowPaste = afterFinish
             )
             Text(
                 "A anotação é salva enquanto você digita.",
@@ -201,7 +212,7 @@ private fun DurationField(session: Session) {
  * o que faltou (no escopo do app, que continua vivo depois que a tela fecha).
  */
 @Composable
-fun NoteField(sessionId: Long, initial: String, label: String, minLines: Int) {
+fun NoteField(sessionId: Long, initial: String, label: String, minLines: Int, allowPaste: Boolean = false) {
     val controller = LocalController.current
     var text by rememberSaveable(sessionId) { mutableStateOf(initial) }
     // Último valor que esta tela gravou (ou leu) do banco.
@@ -227,12 +238,48 @@ fun NoteField(sessionId: Long, initial: String, label: String, minLines: Int) {
             if (latest != saved) controller.saveNoteLater(sessionId, latest)
         }
     }
-    OutlinedTextField(
-        value = text,
-        onValueChange = { text = it },
-        label = { Text(label) },
-        minLines = minLines,
-        keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
-        modifier = Modifier.fillMaxWidth()
-    )
+    Column(Modifier.fillMaxWidth()) {
+        OutlinedTextField(
+            value = text,
+            onValueChange = { text = it },
+            label = { Text(label) },
+            minLines = minLines,
+            keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
+            modifier = Modifier.fillMaxWidth()
+        )
+        if (allowPaste) {
+            PasteSuggestion { snippet ->
+                // Cada trecho colado entra como "• trecho" em linha nova e vai para o banco na hora.
+                val value = appendSnippet(text, snippet)
+                text = value
+                saved = value
+                controller.saveNoteLater(sessionId, value)
+            }
+        }
+    }
+}
+
+/**
+ * "+ Colar: 'começo do trecho…'" quando há texto copiado. A área de transferência só é lida com a
+ * janela em foco (exigência do Android) e quando a tela volta a aparecer.
+ */
+@Composable
+private fun PasteSuggestion(onPaste: (String) -> Unit) {
+    val context = LocalContext.current
+    val reader = remember { (context.applicationContext as TemporizarApp).clipboard }
+    val focused = LocalWindowInfo.current.isWindowFocused
+    var resumes by remember { mutableIntStateOf(0) }
+    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { resumes++ }
+    var offer by remember { mutableStateOf<String?>(null) }
+    LaunchedEffect(focused, resumes) {
+        if (focused) offer = reader.offer()
+    }
+    val snippet = offer ?: return
+    TextButton(onClick = {
+        reader.lastPasted = snippet
+        offer = null
+        onPaste(snippet)
+    }) {
+        Text(pasteLabel(snippet), maxLines = 1, overflow = TextOverflow.Ellipsis)
+    }
 }

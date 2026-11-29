@@ -6,10 +6,11 @@ Primeira leitura ao retomar. A especificação viva está em `CLAUDE.md`.
 - **Fase 1 (0.1.0)**: publicada em 28/11/2026 (v0.1.0-3). Testada pelo dono no Moto G35 no mesmo dia:
   regressiva de 15 min continuou depois de reiniciar o app, notificação acompanhou o tempo,
   "Tempo encerrado" chegou, nota e histórico certos.
-- **Fase 2 (0.2.0)**: publicada em 28/11/2026 (v0.2.0-4). CI verde no emulador (API 34), com teste
-  de atualização real 0.1.0 → 0.2.0 (histórico mantido, permissões não se repetem).
-- **Parado aqui**, como manda a seção 8: aguardando o dono responder "ok, próxima fase" (Fase 3,
-  1.0.0, seção 6) ou mandar os problemas do teste da 0.2.0 no celular.
+- **Fase 2 (0.2.0)**: publicada em 28/11/2026 (v0.2.0-4). Testada pelo dono no Moto G35 no mesmo dia:
+  reinício do celular no meio de uma regressiva (aviso "Sessão retomada depois do reinício" e
+  duração editável), girar a tela, pílula sobre outros apps (inclusive em tela dividida), pausar
+  e retomar, cronômetro com a tela apagada, excluir com Desfazer. Dono respondeu "ok, próxima fase".
+- **Fase 3 (1.0.0)**: em andamento no ramo `dev` (29/11/2026).
 - Segredo da chave: `TEMPORIZAR_KEY` (nome corrigido pelo dono). A chave está em
   `keystore/temporizar-release.p12`; perder ou trocar a senha impede atualizar sem desinstalar.
 - Execuções cujo commit muda arquivo de workflow ficam retidas ("action_required") até o dono
@@ -54,6 +55,20 @@ Primeira leitura ao retomar. A especificação viva está em `CLAUDE.md`.
 - Sem permissão de sobreposição, ou se ela for revogada no meio, o app segue pela notificação.
 - Ponto: verde rodando, amarelo pausado, azul-petróleo concluído.
 
+## Decisões da Fase 3 (anotar durante a contagem)
+- "+ Colar: 'começo do trecho…'" aparece no card quando há texto copiado; o começo tem até 24
+  letras e é cortado no fim de uma palavra. Também aparece na tela da sessão do app e na tela de
+  nota do fim (modo reserva, sem a janela flutuante).
+- O Android só entrega a área de transferência com a janela em foco e, do Android 12 em diante,
+  avisa quando um app a lê. O app só lê o conteúdo quando ele muda (a hora da cópia vem na
+  descrição, que não gera aviso) e nunca lê texto marcado como sensível (senhas).
+- Um trecho já colado não é oferecido de novo até que outro texto seja copiado.
+- "Anotar no Temporizar" (texto selecionado) e Compartilhar texto anexam à sessão em andamento ou,
+  se ela acabou de terminar e a nota ainda não foi concluída, a essa sessão. Sem sessão: aviso
+  "Nenhuma sessão em andamento" com "Abrir o Temporizar" e "Fechar".
+- Trecho longo é cortado em 20.000 caracteres. Compartilhar usa o texto; sem texto, o assunto.
+- Se a nota mudar por fora com o card na tela, o card mostra a versão do banco (o banco manda).
+
 ## Como o tempo funciona (resumo técnico)
 - `domain/TimeEngine.kt`: funções puras, testadas em `TimeEngineTest` e `FormatsTest` (29 testes,
   rodam também fora do Android).
@@ -71,7 +86,6 @@ Primeira leitura ao retomar. A especificação viva está em `CLAUDE.md`.
   Expansão global prevista para 2027. Reconferir antes de cada release.
 
 ## Pendências
-- Teste da 0.2.0 no Moto G35 (checklist enviado na entrega da Fase 2).
 - Só o celular real confirma: pílula e card sobre outros apps na MyUX, "configuração restrita"
   na permissão de sobreposição (APK instalado por arquivo), MyUX encerrando o app em segundo plano
   com a pílula na tela, som/vibração do canal "Fim do tempo", reinício real do aparelho, girar a

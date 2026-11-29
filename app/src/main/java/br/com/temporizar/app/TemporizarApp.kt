@@ -4,6 +4,7 @@ import android.app.Application
 import android.util.Log
 import br.com.temporizar.app.data.AppDatabase
 import br.com.temporizar.app.system.AndroidClock
+import br.com.temporizar.app.system.ClipboardReader
 import br.com.temporizar.app.system.EndAlarm
 import br.com.temporizar.app.system.Notifier
 import kotlinx.coroutines.CancellationException
@@ -38,6 +39,9 @@ class TemporizarApp : Application() {
     val notifier: Notifier by lazy { Notifier(this) }
 
     val alarm: EndAlarm by lazy { EndAlarm(this) }
+
+    /** Texto copiado, para o botão "+ Colar" (compartilhado pelo card flutuante e pelas telas). */
+    val clipboard: ClipboardReader by lazy { ClipboardReader(this) }
 
     /** O app está na tela: a janela flutuante some enquanto isso, para não cobrir o próprio app. */
     val appVisible = MutableStateFlow(false)

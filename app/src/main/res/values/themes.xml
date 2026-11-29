@@ -14,4 +14,10 @@
         <item name="android:colorControlActivated">@color/overlay_accent</item>
         <item name="android:textColorPrimary">@color/overlay_text</item>
     </style>
+
+    <!-- Tela transparente do "Anotar no Temporizar": o app de onde veio o trecho continua visível. -->
+    <style name="Theme.Temporizar.Translucent" parent="android:Theme.Translucent.NoTitleBar">
+        <item name="android:windowAnimationStyle">@null</item>
+        <item name="android:windowNoTitle">true</item>
+    </style>
 </resources>

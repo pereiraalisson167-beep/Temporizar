@@ -135,3 +135,29 @@ fun suggestions(recent: List<String>, typed: String, limit: Int = 5): List<Strin
     if (key.isEmpty()) return emptyList()
     return recent.filter { val k = taskKeyOf(it); k.contains(key) && k != key }.take(limit)
 }
+
+/** Tamanho máximo de um trecho anexado à nota (colado, selecionado ou compartilhado). */
+const val MAX_SNIPPET = 20_000
+
+/**
+ * Anexa um trecho à nota como "• trecho" em linha nova (a primeira linha, se a nota estiver vazia).
+ * Trecho vazio não muda nada.
+ */
+fun appendSnippet(note: String, snippet: String): String {
+    val clean = snippet.trim().take(MAX_SNIPPET)
+    if (clean.isEmpty()) return note
+    return if (note.isBlank()) "• $clean" else note.trimEnd() + "\n• " + clean
+}
+
+/** Começo do trecho, numa linha só, para o botão de colar (corta no fim de uma palavra). */
+fun pastePreview(snippet: String, max: Int = 24): String {
+    val line = snippet.trim().replace(Regex("\\s+"), " ")
+    if (line.length <= max) return line
+    var cut = line.take(max)
+    val space = cut.lastIndexOf(' ')
+    if (space >= max / 2) cut = cut.substring(0, space)
+    return cut.trimEnd() + "…"
+}
+
+/** Texto do botão: "+ Colar: 'começo do trecho…'". */
+fun pasteLabel(snippet: String): String = "+ Colar: '${pastePreview(snippet)}'"
