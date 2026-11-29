@@ -719,7 +719,10 @@ def history_flow(had_old):
     to_top()
     check("total do dia com plural", visible(regex=r"\d+ sessões · \d\d:\d\d"))
     if had_old:
-        check("historico da versao anterior mantido", visible("Leitura antiga") and visible("Antes da atualizacao"))
+        # A sessão da versão publicada é a mais antiga: fica no fim da lista.
+        kept = scroll_to("Leitura antiga") and scroll_to("Antes da atualizacao")
+        check("historico da versao anterior mantido", kept)
+        to_top()
 
     # Filtro por atividade com soma ("Revogar" é a atividade mais recente: o primeiro botão).
     tap("Revogar")
