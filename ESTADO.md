@@ -13,8 +13,9 @@ Primeira leitura ao retomar. A especificação viva está em `CLAUDE.md`.
 - **Fase 3 (1.0.0)**: publicada em 29/11/2026 (v1.0.0-5). CI verde no emulador (API 34), com teste de
   atualização real 0.2.0 → 1.0.0 (histórico mantido).
 - **1.0.0 aprovada pelo dono** em 30/11/2026: testada no Moto G35, "tudo ok".
-- **Fase 4 (1.1.0)**: pedida pelo dono em 30/11/2026. CI verde no emulador (API 34) na primeira
-  rodada, com atualização real 1.0.0 → 1.1.0 (banco 1 → 2, histórico mantido); publicando.
+- **Fase 4 (1.1.0)**: pedida pelo dono em 30/11/2026 e publicada no mesmo dia (v1.1.0-6). CI verde no
+  emulador (API 34) na primeira rodada, com atualização real 1.0.0 → 1.1.0 (banco 1 → 2,
+  histórico mantido). Parado aqui, aguardando o teste do dono no celular.
 - Segredo da chave: `TEMPORIZAR_KEY` (nome corrigido pelo dono). A chave está em
   `keystore/temporizar-release.p12`; perder ou trocar a senha impede atualizar sem desinstalar.
 - Execuções cujo commit muda arquivo de workflow ficam retidas ("action_required") até o dono
@@ -26,6 +27,7 @@ Primeira leitura ao retomar. A especificação viva está em `CLAUDE.md`.
 | 0.1.0 | v0.1.0-3 | 28/11/2026 | Fase 1. versionCode 3, 1,29 MB. Certificado SHA-256 323D0CB0A8A31B023A6D3498C3C3899449CB483891ED6CA51783F4C26A674860 |
 | 0.2.0 | v0.2.0-4 | 28/11/2026 | Fase 2. versionCode 4, 1,32 MB. Mesmo pacote e mesmo certificado da 0.1.0 (conferido com androguard) |
 | 1.0.0 | v1.0.0-5 | 29/11/2026 | Fase 3. versionCode 5, 1,32 MB. Mesmo pacote e mesmo certificado (conferido com androguard) |
+| 1.1.0 | v1.1.0-6 | 30/11/2026 | Fase 4. versionCode 6, 1,45 MB. Banco versão 2. Mesmo pacote e mesmo certificado (conferido com androguard) |
 
 ## Decisões e valores padrão (o que a especificação não fixou)
 - Segredo do repositório: `TEMPORIZAR_KEY` (nome dado pelo dono). O workflow o entrega aos scripts
@@ -122,5 +124,7 @@ Primeira leitura ao retomar. A especificação viva está em `CLAUDE.md`.
 - Só o celular real confirma na Fase 3: "Anotar no Temporizar" no menu de texto do Chrome/WhatsApp
   (alguns apps escondem esse menu), o aviso do Android ao ler a área de transferência e o
   teclado da Motorola com o card.
-- Fase 4 (quando o dono pedir): categorias/projetos, copiar resumo do dia, exportar CSV, backup e
-  restauração em arquivo.
+- Teste da 1.1.0 no Moto G35 (checklist enviado na entrega da Fase 4).
+- Só o celular real confirma na Fase 4: salvar o backup no Google Drive pela tela "Salvar" do
+  Android, abrir a planilha no Excel/Google Planilhas do celular, o backup automático continuar
+  gravando na pasta depois de dias (a MyUX pode limitar) e a restauração num celular novo.
