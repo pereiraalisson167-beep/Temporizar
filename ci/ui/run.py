@@ -760,8 +760,223 @@ def history_flow(had_old):
     back()
 
 
+def tree():
+    for _ in range(6):
+        adb("shell", "uiautomator", "dump", "/sdcard/ui.xml")
+        raw = adb("exec-out", "cat", "/sdcard/ui.xml").stdout.decode("utf-8", "ignore")
+        try:
+            return ET.fromstring(raw)
+        except ET.ParseError:
+            time.sleep(1)
+    return None
+
+
+def is_selected(text):
+    """O chip com esse texto está marcado (o texto fica num nó filho do chip)."""
+    root = tree()
+    if root is None:
+        return False
+    parent = {c: p for p in root.iter() for c in p}
+    for n in root.iter("node"):
+        if label_of(n) == text:
+            cur = n
+            for _ in range(4):
+                if cur is None:
+                    break
+                if cur.get("selected") == "true" or cur.get("checked") == "true":
+                    return True
+                cur = parent.get(cur)
+    return False
+
+
+def clear_name():
+    tap_field("Nome da atividade", 0)
+    adb("shell", "input", "keycombination", "113", "29")
+    time.sleep(0.5)
+    adb("shell", "input", "keyevent", "67")
+    time.sleep(0.5)
+    hide_keyboard()
+
+
+def soon(description, regex, timeout=6):
+    """Aviso que some sozinho (snackbar): confere logo, várias vezes."""
+    check(description, wait_for(description, lambda: visible(regex=regex), timeout, step=0.3))
+
+
+def open_menu(item):
+    """Abre um item do menu ⋮ ("Mais opções") do Início."""
+    tap("Mais opções")
+    tap(item)
+    time.sleep(1.5)
+
+
+def save_in_picker():
+    """Confirma o nome sugerido na tela "Salvar" do Android."""
+    time.sleep(3)
+    dump_screen("salvar arquivo")
+    if not tap(regex=r"(?i)save|salvar", wait=8, optional=True, scrolls=0):
+        fail("botao Salvar do seletor de arquivos")
+
+
+def device_file(prefix):
+    """Caminho do arquivo mais recente cujo nome começa com prefix, em qualquer pasta do armazenamento."""
+    out = adb("shell", "find", "/sdcard/", "-name", "'" + prefix + "*'", "-type", "f").stdout.decode("utf-8", "ignore")
+    paths = [p.strip() for p in out.splitlines() if p.strip()]
+    note(f"arquivos {prefix}*: {paths}")
+    return sorted(paths)[-1] if paths else None
+
+
+def read_device_file(path):
+    return adb("exec-out", "cat", path).stdout.decode("utf-8-sig", "ignore")
+
+
+def dump_screen(title):
+    """Registra os elementos da tela atual (útil para telas do sistema, como o seletor de arquivos)."""
+    parts = []
+    for n in nodes():
+        rid = (n.get("resource-id") or "").split("/")[-1]
+        lab = label_of(n)
+        if rid or lab:
+            parts.append(f"{lab or '-'}[{rid}]@{n.get('bounds')}")
+    note(f"   tela {title}: " + " | ".join(parts)[:1500])
+
+
+def pick_folder():
+    """Escolhe a pasta Documents no seletor de pastas do Android."""
+    time.sleep(4)
+    dump_screen("seletor de pastas")
+    use = r"(?i)use this folder"
+    if not visible(regex=use) or not tap(regex=r"Documents", wait=2, optional=True, scrolls=0):
+        tap(regex=r"(?i)show roots", wait=3, optional=True, scrolls=0)
+        time.sleep(2)
+        dump_screen("locais")
+        tap(regex=r"(?i)(sdk_gphone.*|android sdk built.*|internal storage|phone)", wait=3, optional=True, scrolls=0)
+        time.sleep(2)
+        tap(regex=r"Documents", wait=3, optional=True, scrolls=1)
+    time.sleep(2)
+    dump_screen("pasta escolhida")
+    tap(regex=use, wait=5, optional=True, scrolls=0)
+    time.sleep(2)
+    tap(regex=r"(?i)allow", wait=5, optional=True, scrolls=0)
+    time.sleep(6)
+
+
+def phase4_flow():
+    """Projetos, filtro por projeto, resumo do dia, planilha, backup, restauração e backup automático."""
+    # ---- Projetos
+    open_menu("Projetos")
+    shot("28-projetos-vazio")
+    tap("Novo projeto")
+    type_text("Cliente A")
+    tap("Criar")
+    time.sleep(1.5)
+    check("projeto criado na lista", visible("Cliente A"))
+    shot("29-projetos")
+    back()
+
+    # ---- Sessão com projeto (sem a janela flutuante, para ficar no app)
+    adb("shell", "appops", "set", PKG, "SYSTEM_ALERT_WINDOW", "deny")
+    time.sleep(1)
+    open_app()
+    set_name("Relatorio")
+    tap("Cliente A")
+    shot("30-inicio-com-projeto")
+    tap("Cronômetro")
+    tap("Iniciar")
+    time.sleep(2)
+    check("sessao em andamento mostra o projeto", visible("Relatorio") and visible("Cliente A"))
+    shot("31-sessao-com-projeto")
+    tap("Finalizar")
+    time.sleep(2)
+    conclude_note("Primeira versao", prefix="31-")
+    adb("shell", "appops", "set", PKG, "SYSTEM_ALERT_WINDOW", "allow")
+
+    # A mesma atividade de novo: o projeto da última vez vem marcado.
+    set_name("Relatorio")
+    time.sleep(1.5)
+    check("projeto da ultima vez sugerido para a mesma atividade", is_selected("Cliente A"))
+    shot("31b-projeto-sugerido")
+    clear_name()
+
+    # ---- Histórico: filtro por projeto e resumo do dia
+    go_history()
+    tap("Cliente A")
+    time.sleep(1)
+    check("filtro por projeto com soma", visible("1 sessão") and visible("Relatorio") and not visible("Apos kill"))
+    shot("32-historico-por-projeto")
+    tap("Copiar resumo do dia")
+    soon("aviso de resumo copiado", r"Resumo do dia copiado")
+    shot("33-resumo-copiado")
+    tap("Todos os projetos")
+    back()
+    # Confere o resumo colando no campo de nome (Ctrl+V).
+    tap_field("Nome da atividade", 0)
+    adb("shell", "input", "keycombination", "113", "50")
+    time.sleep(1.5)
+    check("resumo do dia copiado como texto", visible(regex=r"(?s)Resumo de .*Cliente A.*"))
+    clear_name()
+
+    # ---- Planilha
+    open_menu("Backup e planilha")
+    shot("34-backup-e-planilha")
+    tap("Exportar planilha (CSV)")
+    save_in_picker()
+    soon("aviso de planilha salva", r"Planilha salva: \d+ sess(ão|ões)")
+    csv_path = device_file("temporizar-sessoes-")
+    csv = read_device_file(csv_path) if csv_path else ""
+    note("planilha: " + csv[:400].replace("\r\n", " | "))
+    check("planilha com cabecalho", csv.startswith("Data;Início;Fim;Atividade;Projeto;Duração;Horas;Anotação;Interrompida"))
+    check("planilha com a sessao do projeto", ";Relatorio;Cliente A;" in csv and "Primeira versao" in csv)
+
+    # ---- Backup em arquivo
+    tap("Fazer backup agora")
+    save_in_picker()
+    soon("aviso de backup salvo", r"Backup salvo: .*")
+    backup_path = device_file("temporizar-backup-2")
+    backup = read_device_file(backup_path) if backup_path else ""
+    check("arquivo de backup do Temporizar", '"app":"temporizar"' in backup and "Relatorio" in backup and "Cliente A" in backup)
+    check("ultimo backup mostrado", visible(regex=r"Último backup: hoje às .*"))
+    shot("35-backup-feito")
+    back()
+
+    # ---- Restauração: exclui uma sessão e traz de volta pelo backup
+    go_history()
+    tap("Relatorio", last=True)
+    tap("Excluir sessão")
+    time.sleep(11)  # o aviso com Desfazer some sozinho
+    check("sessao excluida antes de restaurar", not visible("Relatorio"))
+    back()
+    open_menu("Backup e planilha")
+    tap("Restaurar um backup")
+    time.sleep(4)
+    dump_screen("abrir arquivo")
+    if not tap(regex=r"temporizar-backup-2.*", wait=8, optional=True, scrolls=1):
+        fail("arquivo de backup no seletor")
+    time.sleep(3)
+    check("confirmacao antes de restaurar", visible("Restaurar o backup?"))
+    shot("36-confirmar-restauracao")
+    tap("Restaurar", last=True)
+    soon("aviso de backup restaurado", r"Backup restaurado: .*")
+    back()
+    go_history()
+    check("sessao de volta depois de restaurar", scroll_to("Relatorio") and scroll_to("Primeira versao"))
+    to_top()
+    back()
+
+    # ---- Backup automático
+    open_menu("Backup e planilha")
+    tap("Escolher pasta")
+    pick_folder()
+    shot("37-backup-automatico")
+    check("backup automatico ligado", visible("Ligado"))
+    check("primeira copia automatica gravada", visible(regex=r"Última cópia automática: hoje às .*"))
+    auto_path = device_file("temporizar-backup-automatico-")
+    check("arquivo do backup automatico existe", auto_path is not None and '"app":"temporizar"' in read_device_file(auto_path))
+    back()
+
+
 def extras_flow():
-    tap("Permissões")
+    open_menu("Permissões")
     check("tela de permissoes pelo Inicio", visible("Sobreposição") and visible("Bateria sem restrições"))
     shot("20-permissoes")
     back()
@@ -817,6 +1032,7 @@ def walk(apk, old_apk):
     no_overlay_flow()
     open_app()
     history_flow(bool(old_apk))
+    phase4_flow()
     extras_flow()
 
 

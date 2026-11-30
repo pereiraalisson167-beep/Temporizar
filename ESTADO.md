@@ -12,9 +12,8 @@ Primeira leitura ao retomar. A especificação viva está em `CLAUDE.md`.
   e retomar, cronômetro com a tela apagada, excluir com Desfazer. Dono respondeu "ok, próxima fase".
 - **Fase 3 (1.0.0)**: publicada em 29/11/2026 (v1.0.0-5). CI verde no emulador (API 34), com teste de
   atualização real 0.2.0 → 1.0.0 (histórico mantido).
-- **1.0.0 aprovada pelo dono** em 30/11/2026: testada no Moto G35, "tudo ok". Projeto concluído
-  nas três fases combinadas. A Fase 4 (categorias, resumo do dia, CSV, backup em arquivo) só
-  quando ele pedir.
+- **1.0.0 aprovada pelo dono** em 30/11/2026: testada no Moto G35, "tudo ok".
+- **Fase 4 (1.1.0)**: pedida pelo dono em 30/11/2026; em andamento no ramo `dev`.
 - Segredo da chave: `TEMPORIZAR_KEY` (nome corrigido pelo dono). A chave está em
   `keystore/temporizar-release.p12`; perder ou trocar a senha impede atualizar sem desinstalar.
 - Execuções cujo commit muda arquivo de workflow ficam retidas ("action_required") até o dono
@@ -73,6 +72,27 @@ Primeira leitura ao retomar. A especificação viva está em `CLAUDE.md`.
   "Nenhuma sessão em andamento" com "Abrir o Temporizar" e "Fechar".
 - Trecho longo é cortado em 20.000 caracteres. Compartilhar usa o texto; sem texto, o assunto.
 - Se a nota mudar por fora com o card na tela, o card mostra a versão do banco (o banco manda).
+
+## Decisões da Fase 4 (projetos, resumo, planilha e backup) — valores padrão
+- Versão 1.1.0 (a especificação não fixou o número da Fase 4).
+- **Projetos** fazem o papel de categoria: um nível só, opcional, um por sessão. Escolha no Início
+  (chips "Nenhum", projetos e "Novo projeto"); ao repetir uma atividade, o projeto da última vez já
+  vem marcado. Na sessão aberta pelo histórico dá para trocar o projeto. Menu ⋮ > Projetos lista
+  horas e sessões de cada um; tocar renomeia ou exclui (as sessões continuam, sem projeto).
+- Banco versão 2: tabela `projects` e coluna `sessions.projectId` (nula), por AutoMigration 1 → 2.
+- **Histórico**: filtro por projeto (com "Sem projeto") além do filtro por atividade; o projeto
+  aparece em cada sessão; o resumo segue os filtros aplicados.
+- **Resumo do dia**: ícone de copiar em cada dia do histórico; texto com total, sessões (com notas),
+  soma por atividade e por projeto. O próprio resumo não é oferecido no "+ Colar".
+- **Planilha (CSV)**: padrão brasileiro — separador ";", vírgula decimal, UTF-8 com marca no começo,
+  datas dd/MM/aaaa. Colunas: Data, Início, Fim, Atividade, Projeto, Duração (HH:MM), Horas
+  (decimal), Anotação, Interrompida. Todas as sessões concluídas, da mais antiga para a mais nova.
+- **Backup** (como no Acalmar): arquivo .json com projetos e sessões concluídas (a sessão em
+  andamento entra no backup seguinte). Restaurar substitui as sessões do histórico e os projetos
+  pelos do arquivo; com sessão em andamento, recusa. Backup automático numa pasta escolhida,
+  3 arquivos em rodízio, quando o app abre ou sai da tela, se algo mudou e passou 1 hora.
+  O cartão de situação fica em destaque sem backup em arquivo ou com o último há mais de 30 dias.
+- Menu ⋮ do Início: Projetos, Backup e planilha, Permissões.
 
 ## Como o tempo funciona (resumo técnico)
 - `domain/TimeEngine.kt`: funções puras, testadas em `TimeEngineTest` e `FormatsTest` (29 testes,

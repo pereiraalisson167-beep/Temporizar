@@ -99,7 +99,9 @@ data class HistoryItem(
     val startedAtWall: Long,
     val endedAtWall: Long,
     val durationMs: Long,
-    val note: String
+    val note: String,
+    val projectId: Long? = null,
+    val interrupted: Boolean = false
 )
 
 data class HistoryDay(val day: LocalDate, val totalMs: Long, val items: List<HistoryItem>)

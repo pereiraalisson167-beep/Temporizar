@@ -46,6 +46,8 @@ class MainActivity : ComponentActivity() {
     override fun onStart() {
         super.onStart()
         app.appVisible.value = true
+        // Backup automático: confere ao abrir o app e ao sair da tela (ver data/Backups.kt).
+        app.backups.runIfDue()
         // A tela aberta é o momento certo de ligar o serviço em primeiro plano.
         lifecycleScope.launch {
             logFailure("Falha ao conferir a sessão ao abrir a tela") {
@@ -56,6 +58,7 @@ class MainActivity : ComponentActivity() {
 
     override fun onStop() {
         app.appVisible.value = false
+        app.backups.runIfDue()
         super.onStop()
     }
 

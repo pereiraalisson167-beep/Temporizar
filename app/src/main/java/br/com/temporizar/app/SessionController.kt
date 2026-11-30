@@ -76,7 +76,7 @@ class SessionController(
 
     fun recentNames(): Flow<List<RecentName>> = dao.observeRecentNames()
 
-    suspend fun start(name: String, mode: Mode, plannedMs: Long?): StartResult = mutex.withLock {
+    suspend fun start(name: String, mode: Mode, plannedMs: Long?, projectId: Long? = null): StartResult = mutex.withLock {
         val clean = cleanName(name)
         if (clean.isEmpty()) return@withLock StartResult.Refused("Digite o nome da atividade")
         if (mode == Mode.REGRESSIVA && (plannedMs == null || plannedMs < TimeEngine.MINUTE_MS)) {
@@ -98,7 +98,8 @@ class SessionController(
             bootCount = now.bootCount,
             endedAtWall = null,
             durationMs = null,
-            updatedAt = now.wall
+            updatedAt = now.wall,
+            projectId = projectId
         )
         val id = dao.insert(session)
         awaitingNote.value = null

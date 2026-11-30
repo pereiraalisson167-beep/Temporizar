@@ -75,19 +75,52 @@ import br.com.temporizar.app.domain.recentNames
 import br.com.temporizar.app.domain.suggestions
 import br.com.temporizar.app.ui.theme.Brand
 import kotlinx.coroutines.launch
+import androidx.compose.material.icons.filled.MoreVert
+import androidx.compose.material.icons.outlined.Backup
+import androidx.compose.material.icons.outlined.Folder
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.runtime.LaunchedEffect
+import kotlinx.coroutines.delay
 
 private val QUICK_MINUTES = listOf(15L, 25L, 45L, 60L)
 
 /** Início: formulário para começar, ou a sessão em andamento no lugar dele. */
 @Composable
-fun HomeScreen(onHistory: () -> Unit, onPermissions: () -> Unit, onStarted: (Long) -> Unit) {
+fun HomeScreen(
+    onHistory: () -> Unit,
+    onPermissions: () -> Unit,
+    onProjects: () -> Unit,
+    onData: () -> Unit,
+    onStarted: (Long) -> Unit
+) {
     val controller = LocalController.current
     val state by controller.state.collectAsStateWithLifecycle()
+    var menu by remember { mutableStateOf(false) }
     Scaffold(
         topBar = {
             AppTopBar("Temporizar", actions = {
                 IconButton(onClick = onHistory) { Icon(Icons.Outlined.History, contentDescription = "Histórico") }
-                IconButton(onClick = onPermissions) { Icon(Icons.Outlined.Tune, contentDescription = "Permissões") }
+                Box {
+                    IconButton(onClick = { menu = true }) { Icon(Icons.Filled.MoreVert, contentDescription = "Mais opções") }
+                    DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
+                        DropdownMenuItem(
+                            text = { Text("Projetos") },
+                            leadingIcon = { Icon(Icons.Outlined.Folder, contentDescription = null) },
+                            onClick = { menu = false; onProjects() }
+                        )
+                        DropdownMenuItem(
+                            text = { Text("Backup e planilha") },
+                            leadingIcon = { Icon(Icons.Outlined.Backup, contentDescription = null) },
+                            onClick = { menu = false; onData() }
+                        )
+                        DropdownMenuItem(
+                            text = { Text("Permissões") },
+                            leadingIcon = { Icon(Icons.Outlined.Tune, contentDescription = null) },
+                            onClick = { menu = false; onPermissions() }
+                        )
+                    }
+                }
             })
         }
     ) { padding ->
@@ -108,8 +141,13 @@ private fun StartForm(padding: PaddingValues, onStarted: (Long) -> Unit) {
     val focus = LocalFocusManager.current
     val recentRows by controller.recentNames().collectAsStateWithLifecycle(initialValue = emptyList())
     val recent = remember(recentRows) { recentNames(recentRows.map { it.name to it.lastAt }, 30) }
+    val projectStore = appServices().projects
+    val projects by projectStore.observeByRecentUse().collectAsStateWithLifecycle(initialValue = emptyList())
 
     var name by rememberSaveable { mutableStateOf("") }
+    var projectId by rememberSaveable { mutableStateOf<Long?>(null) }
+    // Depois que a pessoa escolhe o projeto à mão, o app não troca mais sozinho.
+    var projectChosen by rememberSaveable { mutableStateOf(false) }
     var mode by rememberSaveable { mutableStateOf(Mode.REGRESSIVA) }
     var timeText by rememberSaveable { mutableStateOf(minutesToField(25)) }
     var nameError by rememberSaveable { mutableStateOf(false) }
@@ -129,7 +167,8 @@ private fun StartForm(padding: PaddingValues, onStarted: (Long) -> Unit) {
         focus.clearFocus()
         scope.launch {
             val planned = if (mode == Mode.REGRESSIVA) (minutes ?: 0) * TimeEngine.MINUTE_MS else null
-            when (val r = controller.start(name, mode, planned)) {
+            val project = projectId?.takeIf { id -> projects.any { it.id == id } }
+            when (val r = controller.start(name, mode, planned, project)) {
                 is StartResult.Started -> onStarted(r.id)
                 is StartResult.Refused -> snackbar.showSnackbar(r.message)
             }
@@ -189,6 +228,27 @@ private fun StartForm(padding: PaddingValues, onStarted: (Long) -> Unit) {
                 }
             }
         }
+
+        // Atividade já usada: sugere o projeto da última vez.
+        LaunchedEffect(name) {
+            if (projectChosen) return@LaunchedEffect
+            delay(300)
+            projectId = projectStore.lastProjectOf(name)
+        }
+        ProjectPicker(
+            projects = projects,
+            selected = projectId,
+            onSelect = { projectId = it; projectChosen = true },
+            onCreate = { newName ->
+                scope.launch {
+                    val created = projectStore.create(newName)
+                    if (created != null) {
+                        projectId = created.id
+                        projectChosen = true
+                    }
+                }
+            }
+        )
 
         Text("Modo", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
         SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
@@ -267,6 +327,8 @@ private fun ActiveSession(session: Session, padding: PaddingValues) {
     val run = session.toRun()
     val paused = session.statusEnum == Status.PAUSADA
     val countdown = session.modeEnum == Mode.REGRESSIVA
+    val allProjects by appServices().projects.observeAll().collectAsStateWithLifecycle(initialValue = emptyList())
+    val projectName = session.projectId?.let { id -> allProjects.firstOrNull { it.id == id }?.name }
 
     Column(
         Modifier
@@ -300,6 +362,9 @@ private fun ActiveSession(session: Session, padding: PaddingValues) {
                     style = MaterialTheme.typography.headlineSmall,
                     textAlign = TextAlign.Center
                 )
+                if (projectName != null) {
+                    Text(projectName, style = MaterialTheme.typography.titleSmall, textAlign = TextAlign.Center)
+                }
                 Text(
                     TimeEngine.display(run, now),
                     fontSize = 72.sp,

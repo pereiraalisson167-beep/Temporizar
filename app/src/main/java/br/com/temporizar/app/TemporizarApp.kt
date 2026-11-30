@@ -3,6 +3,8 @@ package br.com.temporizar.app
 import android.app.Application
 import android.util.Log
 import br.com.temporizar.app.data.AppDatabase
+import br.com.temporizar.app.data.Backups
+import br.com.temporizar.app.data.ProjectStore
 import br.com.temporizar.app.system.AndroidClock
 import br.com.temporizar.app.system.ClipboardReader
 import br.com.temporizar.app.system.EndAlarm
@@ -45,6 +47,12 @@ class TemporizarApp : Application() {
 
     /** O app está na tela: a janela flutuante some enquanto isso, para não cobrir o próprio app. */
     val appVisible = MutableStateFlow(false)
+
+    /** Projetos (categorias) das sessões. */
+    val projects: ProjectStore by lazy { ProjectStore(database) }
+
+    /** Backup e restauração em arquivo, backup automático e planilha. */
+    val backups: Backups by lazy { Backups(this, database, scope) }
 
     val controller: SessionController by lazy {
         SessionController(database.sessions(), AndroidClock(this), alarm, notifier, scope)

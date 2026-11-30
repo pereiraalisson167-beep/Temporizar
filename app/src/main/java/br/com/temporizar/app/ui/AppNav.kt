@@ -34,6 +34,8 @@ private const val NOTE = "nota/{id}"
 private const val SESSION = "sessao/{id}"
 private const val HISTORY = "historico"
 private const val PERMISSIONS = "permissoes?primeira={primeira}"
+private const val PROJECTS = "projetos"
+private const val DATA = "dados"
 
 /** Navegação entre as telas. Quando uma sessão termina, a tela de nota abre sozinha. */
 @Composable
@@ -69,6 +71,8 @@ fun AppRoot(onStarted: (Long) -> Unit) {
                 HomeScreen(
                     onHistory = { nav.navigate(HISTORY) { launchSingleTop = true } },
                     onPermissions = { nav.navigate("permissoes?primeira=false") { launchSingleTop = true } },
+                    onProjects = { nav.navigate(PROJECTS) { launchSingleTop = true } },
+                    onData = { nav.navigate(DATA) { launchSingleTop = true } },
                     onStarted = onStarted
                 )
             }
@@ -89,6 +93,12 @@ fun AppRoot(onStarted: (Long) -> Unit) {
                     onClose = { if (!nav.popBackStack(HOME, inclusive = false)) nav.navigate(HOME) },
                     onDeleted = {}
                 )
+            }
+            composable(PROJECTS) {
+                ProjectsScreen(onBack = { nav.popBackStack() })
+            }
+            composable(DATA) {
+                DataScreen(onBack = { nav.popBackStack() })
             }
             composable(HISTORY) {
                 HistoryScreen(

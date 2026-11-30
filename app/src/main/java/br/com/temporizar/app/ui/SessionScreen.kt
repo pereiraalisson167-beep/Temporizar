@@ -116,7 +116,21 @@ fun SessionScreen(id: Long, afterFinish: Boolean, onClose: () -> Unit, onDeleted
             if (afterFinish) {
                 Text("O que foi feito nesse período?", style = MaterialTheme.typography.headlineSmall)
             }
-            SessionSummary(session)
+            val store = appServices().projects
+            val projects by store.observeByRecentUse().collectAsStateWithLifecycle(initialValue = emptyList())
+            SessionSummary(session, projects.firstOrNull { it.id == session.projectId }?.name)
+            if (!afterFinish) {
+                ProjectPicker(
+                    projects = projects,
+                    selected = session.projectId,
+                    onSelect = { id -> scope.launch { store.setSessionProject(session.id, id) } },
+                    onCreate = { newName ->
+                        scope.launch {
+                            store.create(newName)?.let { store.setSessionProject(session.id, it.id) }
+                        }
+                    }
+                )
+            }
             if (!afterFinish || session.interrupted) {
                 DurationField(session)
             }
@@ -150,7 +164,7 @@ fun SessionScreen(id: Long, afterFinish: Boolean, onClose: () -> Unit, onDeleted
 }
 
 @Composable
-private fun SessionSummary(session: Session) {
+private fun SessionSummary(session: Session, projectName: String?) {
     val zone = ZoneId.systemDefault()
     val start = session.startedAtWall
     val end = session.endedAtWall ?: start
@@ -160,6 +174,9 @@ private fun SessionSummary(session: Session) {
     ) {
         Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             Text(session.taskName, style = MaterialTheme.typography.titleLarge)
+            if (projectName != null) {
+                Text(projectName, style = MaterialTheme.typography.titleSmall)
+            }
             Text(
                 "${dayTitle(dayOf(start, zone), LocalDate.now(zone))} · ${clockText(start, zone)}–${clockText(end, zone)}",
                 style = MaterialTheme.typography.bodyMedium

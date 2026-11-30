@@ -8,20 +8,26 @@ import br.com.temporizar.app.domain.HistoryItem
 import br.com.temporizar.app.domain.Mode
 import br.com.temporizar.app.domain.Run
 import br.com.temporizar.app.domain.Status
+import kotlinx.serialization.Serializable
 
 /**
  * Uma sessão de tempo. É a fonte da verdade: serviço, notificação e telas só mostram o que está
  * aqui. Se o processo morrer, o tempo é recalculado destes campos (ver domain/TimeEngine.kt).
  *
  * `mode` e `status` são gravados como texto (nomes de [Mode] e [Status]).
+ *
+ * Também é o formato das sessões no arquivo de backup: campo novo precisa de valor padrão, para
+ * backups antigos continuarem restaurando.
  */
+@Serializable
 @Entity(
     tableName = "sessions",
     indices = [
         Index(value = ["uuid"], unique = true),
         Index(value = ["status"]),
         Index(value = ["taskKey"]),
-        Index(value = ["startedAtWall"])
+        Index(value = ["startedAtWall"]),
+        Index(value = ["projectId"])
     ]
 )
 data class Session(
@@ -46,7 +52,9 @@ data class Session(
     @ColumnInfo(defaultValue = "") val note: String = "",
     /** O celular reiniciou durante a sessão: a duração pode ser corrigida. */
     @ColumnInfo(defaultValue = "0") val interrupted: Boolean = false,
-    val updatedAt: Long
+    val updatedAt: Long,
+    /** Projeto (categoria) da sessão; nulo quando não tem. Desde a versão 2 do banco. */
+    val projectId: Long? = null
 ) {
     val modeEnum: Mode get() = runCatching { Mode.valueOf(mode) }.getOrDefault(Mode.CRONOMETRO)
     val statusEnum: Status get() = runCatching { Status.valueOf(status) }.getOrDefault(Status.CONCLUIDA)
@@ -70,6 +78,8 @@ data class Session(
         startedAtWall = startedAtWall,
         endedAtWall = endedAtWall ?: startedAtWall,
         durationMs = durationMs ?: accumulatedMs,
-        note = note
+        note = note,
+        projectId = projectId,
+        interrupted = interrupted
     )
 }

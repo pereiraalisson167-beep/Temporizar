@@ -73,6 +73,21 @@ interface SessionDao {
 
     @Query("DELETE FROM sessions WHERE id = :id")
     suspend fun delete(id: Long): Int
+
+    // ---- Backup e planilha ----
+
+    /** Sessões concluídas, da mais antiga para a mais recente. */
+    @Query("SELECT * FROM sessions WHERE status = 'CONCLUIDA' ORDER BY startedAtWall, id")
+    suspend fun finishedList(): List<Session>
+
+    @Query("SELECT COUNT(*) FROM sessions WHERE status IN ('RODANDO','PAUSADA')")
+    suspend fun activeCount(): Int
+
+    @Query("DELETE FROM sessions WHERE status = 'CONCLUIDA'")
+    suspend fun deleteFinished()
+
+    @Insert(onConflict = OnConflictStrategy.ABORT)
+    suspend fun insertAll(sessions: List<Session>)
 }
 
 data class RecentName(val name: String, val lastAt: Long)
