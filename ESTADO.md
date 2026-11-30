@@ -12,8 +12,9 @@ Primeira leitura ao retomar. A especificação viva está em `CLAUDE.md`.
   e retomar, cronômetro com a tela apagada, excluir com Desfazer. Dono respondeu "ok, próxima fase".
 - **Fase 3 (1.0.0)**: publicada em 29/11/2026 (v1.0.0-5). CI verde no emulador (API 34), com teste de
   atualização real 0.2.0 → 1.0.0 (histórico mantido).
-- **Parado aqui**, como manda a seção 8: aguardando o dono testar a 1.0.0 no celular. A Fase 4
-  (categorias, resumo do dia, CSV, backup em arquivo) só quando ele pedir.
+- **1.0.0 aprovada pelo dono** em 30/11/2026: testada no Moto G35, "tudo ok". Projeto concluído
+  nas três fases combinadas. A Fase 4 (categorias, resumo do dia, CSV, backup em arquivo) só
+  quando ele pedir.
 - Segredo da chave: `TEMPORIZAR_KEY` (nome corrigido pelo dono). A chave está em
   `keystore/temporizar-release.p12`; perder ou trocar a senha impede atualizar sem desinstalar.
 - Execuções cujo commit muda arquivo de workflow ficam retidas ("action_required") até o dono
@@ -97,7 +98,6 @@ Primeira leitura ao retomar. A especificação viva está em `CLAUDE.md`.
   tela com a pílula, teclado da Motorola no card.
 - Ponto de atenção visto no emulador: o aviso "Tempo encerrado" cobre o topo do card por alguns
   segundos no fim do tempo.
-- Teste da 1.0.0 no Moto G35 (checklist enviado na entrega da Fase 3).
 - Só o celular real confirma na Fase 3: "Anotar no Temporizar" no menu de texto do Chrome/WhatsApp
   (alguns apps escondem esse menu), o aviso do Android ao ler a área de transferência e o
   teclado da Motorola com o card.
