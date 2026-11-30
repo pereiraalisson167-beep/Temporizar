@@ -13,7 +13,8 @@ Primeira leitura ao retomar. A especificação viva está em `CLAUDE.md`.
 - **Fase 3 (1.0.0)**: publicada em 29/11/2026 (v1.0.0-5). CI verde no emulador (API 34), com teste de
   atualização real 0.2.0 → 1.0.0 (histórico mantido).
 - **1.0.0 aprovada pelo dono** em 30/11/2026: testada no Moto G35, "tudo ok".
-- **Fase 4 (1.1.0)**: pedida pelo dono em 30/11/2026; em andamento no ramo `dev`.
+- **Fase 4 (1.1.0)**: pedida pelo dono em 30/11/2026. CI verde no emulador (API 34) na primeira
+  rodada, com atualização real 1.0.0 → 1.1.0 (banco 1 → 2, histórico mantido); publicando.
 - Segredo da chave: `TEMPORIZAR_KEY` (nome corrigido pelo dono). A chave está em
   `keystore/temporizar-release.p12`; perder ou trocar a senha impede atualizar sem desinstalar.
 - Execuções cujo commit muda arquivo de workflow ficam retidas ("action_required") até o dono
