@@ -48,6 +48,9 @@ class TemporizarApp : Application() {
     /** O app está na tela: a janela flutuante some enquanto isso, para não cobrir o próprio app. */
     val appVisible = MutableStateFlow(false)
 
+    /** "+ Novo" na pílula: o Início volta ao topo, no formulário do próximo temporizador ou cronômetro. */
+    val newSessionRequests = MutableStateFlow(0)
+
     /** Projetos (categorias) das sessões. */
     val projects: ProjectStore by lazy { ProjectStore(database) }
 
@@ -61,7 +64,7 @@ class TemporizarApp : Application() {
     override fun onCreate() {
         super.onCreate()
         notifier.createChannels()
-        // Toda vez que o processo nasce: confere a sessão ativa no banco (reinício do celular,
+        // Toda vez que o processo nasce: confere as sessões ativas no banco (reinício do celular,
         // regressiva que venceu com o app fechado, alarme a reagendar).
         scope.launch {
             logFailure("Falha ao recuperar a sessão ao abrir o app") { controller.recover() }

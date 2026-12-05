@@ -12,11 +12,14 @@ import android.os.IBinder
 import android.util.Log
 import androidx.core.app.ServiceCompat
 import androidx.core.content.ContextCompat
-import br.com.temporizar.app.EngineState
+import br.com.temporizar.app.Engine
+import br.com.temporizar.app.MainActivity
 import br.com.temporizar.app.TAG
 import br.com.temporizar.app.TemporizarApp
 import br.com.temporizar.app.logFailure
 import br.com.temporizar.app.data.Session
+import br.com.temporizar.app.domain.Clock
+import br.com.temporizar.app.domain.Status
 import br.com.temporizar.app.domain.TimeEngine
 import br.com.temporizar.app.overlay.FloatingWindow
 import kotlinx.coroutines.CoroutineScope
@@ -24,6 +27,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
@@ -33,7 +37,8 @@ import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeoutOrNull
 
 /**
- * Serviço em primeiro plano enquanto há sessão ativa (ou um card de nota na tela). Ele só exibe o
+ * Serviço em primeiro plano enquanto há sessão ativa (ou um card de nota na tela). Desde a 1.2.0
+ * pode haver várias sessões ao mesmo tempo: a notificação e a pílula mostram todas. Ele só exibe o
  * que está no banco: se for encerrado pelo sistema, o tempo continua certo e é recalculado quando
  * ele volta (START_STICKY).
  *
@@ -72,17 +77,17 @@ class SessionService : Service(), FloatingWindow.Listener {
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         if (!inForeground) {
-            // Lê a sessão do banco e mostra a pílula antes de pedir o primeiro plano: no Android 15,
+            // Lê as sessões do banco e mostra a pílula antes de pedir o primeiro plano: no Android 15,
             // um app com sobreposição só volta ao primeiro plano em segundo plano com a janela visível.
-            val session = currentSession()
-            if (session != null && session.isActive && !app.appVisible.value) {
-                floating.showSession(session, app.controller.now())
+            val sessions = currentSessions()
+            if (sessions.isNotEmpty() && !app.appVisible.value) {
+                floating.showSessions(sessions, app.controller.now())
             }
-            if (!enterForeground(session)) {
-                // O Android não deixou voltar ao primeiro plano. A sessão continua no banco; a
+            if (!enterForeground(sessions)) {
+                // O Android não deixou voltar ao primeiro plano. As sessões continuam no banco; a
                 // notificação comum leva de volta ao app.
                 floating.hide()
-                app.notifier.showResumeHint(session)
+                app.notifier.showResumeHint(sessions.lastOrNull())
                 stopSelf()
                 return START_NOT_STICKY
             }
@@ -92,20 +97,17 @@ class SessionService : Service(), FloatingWindow.Listener {
         return START_STICKY
     }
 
-    /** Sessão ativa: do estado já carregado ou, logo depois de o processo nascer, do banco. */
-    private fun currentSession(): Session? {
-        when (val s = app.controller.state.value) {
-            is EngineState.Rodando -> return s.session
-            is EngineState.Pausado -> return s.session
-            else -> Unit
-        }
+    /** Sessões ativas: do estado já carregado ou, logo depois de o processo nascer, do banco. */
+    private fun currentSessions(): List<Session> {
+        val engine = app.controller.engine.value
+        if (engine.loaded && engine.active.isNotEmpty()) return engine.active
         return runCatching {
-            runBlocking(Dispatchers.IO) { withTimeoutOrNull(1500) { app.controller.activeNow() } }
-        }.getOrNull()
+            runBlocking(Dispatchers.IO) { withTimeoutOrNull(1500) { app.controller.activeList() } }
+        }.getOrNull() ?: emptyList()
     }
 
-    private fun enterForeground(session: Session?): Boolean {
-        val notification = app.notifier.ongoing(session, app.controller.now())
+    private fun enterForeground(sessions: List<Session>): Boolean {
+        val notification = app.notifier.ongoing(sessions, app.controller.now())
         return try {
             val type = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
                 ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE
@@ -122,69 +124,65 @@ class SessionService : Service(), FloatingWindow.Listener {
     }
 
     private suspend fun observe() {
-        // Recria o trecho se o celular reiniciou e reagenda o alarme do fim.
-        logFailure("Falha ao recuperar a sessão no serviço") { app.controller.recover() }
-        combine(app.controller.state, app.appVisible) { state, visible -> state to visible }
-            .collectLatest { (state, visible) ->
-                when (state) {
-                    EngineState.Carregando -> Unit
-                    is EngineState.Rodando -> tick(state.session, visible)
-                    is EngineState.Pausado -> render(state.session, visible)
-                    is EngineState.AguardandoNota -> awaitingNote(state.sessionId, visible)
-                    // Confere no banco: logo depois de Iniciar, o estado pode ainda não ter chegado.
-                    EngineState.Ocioso -> if (app.controller.activeNow() == null) stop()
-                }
-            }
-    }
-
-    /** Atualiza notificação e pílula a cada virada de minuto até a sessão mudar. */
-    private suspend fun tick(session: Session, appVisible: Boolean) {
-        while (true) {
-            val now = app.controller.now()
-            val run = session.toRun()
-            render(session, appVisible)
-            if (TimeEngine.isExpired(run, now)) {
-                app.controller.checkExpiry()
-                return
-            }
-            val wait = TimeEngine.msUntilDisplayChange(run, now) ?: return
-            withTimeoutOrNull(wait + 50) { refresh.first() }
-        }
-    }
-
-    private fun render(session: Session, appVisible: Boolean) {
-        val now = app.controller.now()
-        app.notifier.showOngoing(session, now)
-        if (appVisible) {
-            floating.hide()
-        } else if (floating.isShowing) {
-            floating.update(session, now)
-        } else {
-            floating.showSession(session, now)
-        }
+        // Recria o trecho se o celular reiniciou e reagenda os alarmes do fim.
+        logFailure("Falha ao recuperar as sessões no serviço") { app.controller.recover() }
+        combine(app.controller.engine, app.appVisible) { engine, visible -> engine to visible }
+            .collectLatest { (engine, visible) -> follow(engine, visible) }
     }
 
     /**
-     * Fim do tempo: com a sobreposição, abre o card "O que foi feito nesse período?" e o serviço
-     * fica até a nota ser concluída. Sem ela, ou com o app na tela, a tela de nota do app assume.
+     * Acompanha o estado até ele mudar: atualiza notificação e pílula a cada virada de minuto (do
+     * visor que virar primeiro) e registra o fim das regressivas que zerarem.
      */
-    private suspend fun awaitingNote(id: Long, appVisible: Boolean) {
-        if (appVisible || !floating.canDraw()) {
-            floating.hide()
-            if (app.controller.activeNow() == null) stop()
+    private suspend fun follow(engine: Engine, appVisible: Boolean) {
+        if (!engine.loaded) return
+        // Sessão excluída enquanto aguardava a nota: sai da fila.
+        val gone = engine.awaitingIds.filter { id -> engine.awaiting.none { it.id == id } }
+        if (gone.isNotEmpty() && engine.awaitingLoaded) {
+            gone.forEach { app.controller.noteDone(it) }
             return
         }
-        // Acompanha a sessão concluída: um trecho anotado por fora ("Anotar no Temporizar",
-        // Compartilhar) aparece no card na hora.
-        app.controller.observe(id).collect { session ->
-            when {
-                session == null -> {
-                    floating.hide()
-                    if (app.controller.activeNow() == null) stop()
-                }
-                floating.showFinished(session) -> app.notifier.showOngoing(session, app.controller.now())
-                app.controller.activeNow() == null -> stop()
+        // Nada em andamento e nenhum card de nota para mostrar: o serviço sai. Com o app na tela ou
+        // sem a sobreposição, a tela de nota do app assume o "O que foi feito nesse período?".
+        // Confere no banco: logo depois de Iniciar, o estado pode ainda não ter chegado.
+        if (engine.active.isEmpty() && (engine.awaitingIds.isEmpty() || appVisible || !floating.canDraw())) {
+            floating.hide()
+            if (app.controller.activeList().isEmpty()) stop()
+            return
+        }
+        while (true) {
+            val now = app.controller.now()
+            render(engine, appVisible, now)
+            val running = engine.active.filter { it.statusEnum == Status.RODANDO }
+            if (running.any { TimeEngine.isExpired(it.toRun(), now) }) {
+                app.controller.checkExpiry()
+                // O fim chega como um estado novo, que reinicia este acompanhamento.
+                delay(1000)
+                continue
             }
+            val wait = running.mapNotNull { TimeEngine.msUntilDisplayChange(it.toRun(), now) }.minOrNull()
+            if (wait == null) refresh.first() else withTimeoutOrNull(wait + 50) { refresh.first() }
+        }
+    }
+
+    private suspend fun render(engine: Engine, appVisible: Boolean, now: Clock) {
+        val shown = engine.active.ifEmpty { engine.noteReady.take(1) }
+        if (shown.isNotEmpty()) app.notifier.showOngoing(shown, now)
+        if (appVisible) {
+            floating.hide()
+            return
+        }
+        val finished = engine.noteReady.firstOrNull()
+        when {
+            // Fim do tempo: abre o card "O que foi feito nesse período?" e o serviço fica até a nota
+            // ser concluída (as outras sessões seguem na notificação e voltam à pílula depois).
+            finished != null -> if (!floating.showFinished(finished) && engine.active.isEmpty()) {
+                if (app.controller.activeList().isEmpty()) stop()
+            }
+            // Está sendo concluída agora: o card fica como está até o banco confirmar.
+            engine.awaiting.any { it.isActive } -> Unit
+            engine.active.isNotEmpty() -> floating.showSessions(engine.active, now)
+            else -> floating.hide()
         }
     }
 
@@ -227,6 +225,17 @@ class SessionService : Service(), FloatingWindow.Listener {
         app.controller.noteDone(sessionId)
     }
 
+    /** "+ Novo" na pílula: abre o Início do app para escolher o modo e o tempo do próximo. */
+    override fun onNewSession() {
+        runCatching {
+            startActivity(
+                Intent(this, MainActivity::class.java)
+                    .setAction(MainActivity.ACTION_NEW)
+                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP)
+            )
+        }.onFailure { Log.w(TAG, "Falha ao abrir o app pelo + Novo", it) }
+    }
+
     companion object {
         /** Liga o serviço. Chamado da tela aberta, do boot ou depois de uma atualização do app. */
         fun start(context: Context, fromBackground: Boolean = false) {
@@ -235,9 +244,7 @@ class SessionService : Service(), FloatingWindow.Listener {
                 ContextCompat.startForegroundService(context, Intent(context, SessionService::class.java))
             } catch (e: Exception) {
                 Log.w(TAG, "Serviço não pôde ser iniciado (segundo plano: $fromBackground)", e)
-                val session = (app.controller.state.value as? EngineState.Rodando)?.session
-                    ?: (app.controller.state.value as? EngineState.Pausado)?.session
-                app.notifier.showResumeHint(session)
+                app.notifier.showResumeHint(app.controller.engine.value.active.lastOrNull())
             }
         }
     }

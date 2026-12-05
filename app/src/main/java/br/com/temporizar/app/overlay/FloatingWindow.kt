@@ -39,13 +39,18 @@ import br.com.temporizar.app.domain.Status
 import br.com.temporizar.app.domain.TimeEngine
 import br.com.temporizar.app.domain.appendSnippet
 import br.com.temporizar.app.domain.pasteLabel
+import br.com.temporizar.app.domain.shortLabel
 import br.com.temporizar.app.system.ClipboardReader
 import kotlin.math.hypot
 import kotlin.math.roundToInt
 
 /**
- * Janela flutuante: a pílula (ponto de estado, nome, HH:MM e Pausar/Retomar) e o card da sessão
- * (anotação, Finalizar, Minimizar; no fim, "O que foi feito nesse período?").
+ * Janela flutuante: a pílula e o card da sessão (anotação, Finalizar, Minimizar; no fim, "O que foi
+ * feito nesse período?").
+ *
+ * Desde a 1.2.0 várias sessões podem correr ao mesmo tempo: a pílula mostra uma linha por sessão
+ * (ponto de estado, data e hora de início, HH:MM e Pausar/Retomar) e, embaixo, "+ Novo" para
+ * começar mais um. Tocar numa linha abre o card daquela sessão.
  *
  * Feita com Views clássicas, não Compose: fora de uma Activity o Compose exigiria LifecycleOwner e
  * SavedStateRegistryOwner manuais. Uma única janela TYPE_APPLICATION_OVERLAY, sempre do tamanho do
@@ -66,7 +71,11 @@ class FloatingWindow(
         fun onNoteChanged(sessionId: Long, text: String)
         fun onConclude(sessionId: Long, text: String)
         fun onCardFocused(sessionId: Long) {}
+        fun onNewSession()
     }
+
+    /** Uma linha da pílula. */
+    private class Row(val id: Long, val view: View, val dot: View, val name: TextView, val time: TextView, val toggle: ImageButton)
 
     private enum class Look { NONE, PILL, CARD }
 
@@ -91,10 +100,9 @@ class FloatingWindow(
     private var look = Look.NONE
 
     private val pill: View = inflater.inflate(R.layout.overlay_pill, null)
-    private val pillDot: View = pill.findViewById(R.id.pill_dot)
-    private val pillName: TextView = pill.findViewById(R.id.pill_name)
-    private val pillTime: TextView = pill.findViewById(R.id.pill_time)
-    private val pillToggle: ImageButton = pill.findViewById(R.id.pill_toggle)
+    private val pillList: ViewGroup = pill.findViewById(R.id.pill_list)
+    private val pillNew: TextView = pill.findViewById(R.id.pill_new)
+    private var rows: List<Row> = emptyList()
 
     private val card: View = inflater.inflate(R.layout.overlay_card, null)
     private val cardDot: View = card.findViewById(R.id.card_dot)
@@ -107,7 +115,9 @@ class FloatingWindow(
     private val cardFinish: Button = card.findViewById(R.id.card_finish)
     private val cardMinimize: Button = card.findViewById(R.id.card_minimize)
 
-    /** Sessão mostrada agora e se ela já terminou (card de nota). */
+    /** Sessões em andamento (uma linha cada na pílula). */
+    private var sessions: List<Session> = emptyList()
+    /** Sessão do card e se ela já terminou (card de nota). */
     private var session: Session? = null
     private var finished = false
     /** Sessão cujo texto está no campo do card (não recriar o campo no meio da digitação). */
@@ -125,8 +135,8 @@ class FloatingWindow(
     val isCardOpen: Boolean get() = look == Look.CARD
 
     init {
-        pillToggle.setOnClickListener { session?.let { listener.onTogglePause(it.id) } }
-        setupDrag()
+        pillNew.setOnClickListener { listener.onNewSession() }
+        setupDrag(pillNew)
         cardToggle.setOnClickListener { session?.let { listener.onTogglePause(it.id) } }
         cardFinish.setOnClickListener {
             flushNote()
@@ -148,35 +158,48 @@ class FloatingWindow(
 
     fun canDraw(): Boolean = Build.VERSION.SDK_INT < Build.VERSION_CODES.M || Settings.canDrawOverlays(context)
 
-    /** Sessão em andamento: mostra a pílula (ou atualiza o card aberto). Devolve se está na tela. */
-    fun showSession(s: Session, now: Clock): Boolean {
-        val wasFinished = finished
-        session = s
+    /**
+     * Sessões em andamento: mostra a pílula com uma linha por sessão. Se o card de uma sessão que
+     * continua em andamento estiver aberto, ele fica (só o tempo muda). Devolve se está na tela.
+     */
+    fun showSessions(list: List<Session>, now: Clock): Boolean {
+        if (list.isEmpty()) {
+            hide()
+            return false
+        }
+        sessions = list
+        val current = session?.let { s -> list.firstOrNull { it.id == s.id } }
+        val keepCard = look == Look.CARD && !finished && current != null
+        session = if (keepCard) current else null
         finished = false
-        syncNote(s)
+        current?.let { syncNote(it) }
         if (!ensureWindow()) return false
-        if (look == Look.NONE || (wasFinished && look == Look.CARD)) toPill()
+        syncRows()
+        if (!keepCard && look != Look.PILL) toPill()
         render(now)
         return isShowing
     }
 
-    /** Fim do tempo: abre o card "O que foi feito nesse período?" sem apagar o que já foi digitado. */
+    /**
+     * Fim do tempo: abre o card "O que foi feito nesse período?". Se o card já estava aberto para
+     * essa sessão, o que foi digitado fica; se estava aberto para outra, a anotação dela é gravada
+     * antes de trocar.
+     */
     fun showFinished(s: Session): Boolean {
+        val switching = look == Look.CARD && noteOwner != null && noteOwner != s.id
+        if (switching) flushNote()
         session = s
         finished = true
         syncNote(s)
         if (!ensureWindow()) return false
-        if (look != Look.CARD) openCard() else applyCardMode()
+        if (look != Look.CARD) {
+            openCard()
+        } else {
+            if (switching) loadNote(s)
+            applyCardMode()
+        }
         render(null)
         return isShowing
-    }
-
-    /** Atualiza o tempo mostrado (virada do minuto, tela ligada, pausa). */
-    fun update(s: Session, now: Clock) {
-        if (!isShowing) return
-        session = s
-        syncNote(s)
-        render(now)
     }
 
     /** Tira a janela da tela, gravando antes a anotação. */
@@ -296,14 +319,40 @@ class FloatingWindow(
         clamp(p, w, h, area)
     }
 
+    /** Linhas da pílula: refaz quando as sessões em andamento mudam (o tempo muda em [render]). */
+    private fun syncRows() {
+        if (rows.map { it.id } == sessions.map { it.id }) return
+        rows.forEach { pillList.removeView(it.view) }
+        rows = sessions.mapIndexed { index, s ->
+            val view = inflater.inflate(R.layout.overlay_pill_row, pillList, false)
+            val row = Row(
+                id = s.id,
+                view = view,
+                dot = view.findViewById(R.id.pill_dot),
+                name = view.findViewById(R.id.pill_name),
+                time = view.findViewById(R.id.pill_time),
+                toggle = view.findViewById(R.id.pill_toggle)
+            )
+            row.toggle.setOnClickListener { listener.onTogglePause(s.id) }
+            view.setOnClickListener { openCardFor(s.id) }
+            setupDrag(view)
+            pillList.addView(view, index)
+            row
+        }
+    }
+
+    /**
+     * Arrastar qualquer linha (ou "+ Novo") move a pílula inteira; um toque simples vira clique.
+     * Toque e arraste se diferenciam pela distância mínima do sistema.
+     */
     @SuppressLint("ClickableViewAccessibility")
-    private fun setupDrag() {
+    private fun setupDrag(target: View) {
         var downX = 0f
         var downY = 0f
         var startX = 0
         var startY = 0
         var dragging = false
-        pill.setOnTouchListener { v, e ->
+        target.setOnTouchListener { v, e ->
             val p = params ?: return@setOnTouchListener false
             when (e.actionMasked) {
                 MotionEvent.ACTION_DOWN -> {
@@ -317,25 +366,21 @@ class FloatingWindow(
                 MotionEvent.ACTION_MOVE -> {
                     val dx = e.rawX - downX
                     val dy = e.rawY - downY
-                    // Toque e arraste se diferenciam pela distância mínima do sistema.
                     if (!dragging && hypot(dx, dy) > touchSlop) dragging = true
                     if (dragging) {
                         p.x = startX + dx.roundToInt()
                         p.y = startY + dy.roundToInt()
-                        clamp(p, v.width, v.height, visibleArea())
+                        clamp(p, pill.width, pill.height, visibleArea())
                         apply()
                     }
                     true
                 }
                 MotionEvent.ACTION_UP -> {
-                    if (dragging) snapToEdge(v.width, v.height) else {
-                        v.performClick()
-                        openCard()
-                    }
+                    if (dragging) snapToEdge(pill.width, pill.height) else v.performClick()
                     true
                 }
                 MotionEvent.ACTION_CANCEL -> {
-                    if (dragging) snapToEdge(v.width, v.height)
+                    if (dragging) snapToEdge(pill.width, pill.height)
                     true
                 }
                 else -> false
@@ -360,14 +405,22 @@ class FloatingWindow(
 
     // ---- Card ----
 
+    /** Toque numa linha da pílula: abre o card dessa sessão. */
+    private fun openCardFor(id: Long) {
+        val s = sessions.firstOrNull { it.id == id } ?: return
+        session = s
+        finished = false
+        openCard()
+        render(null)
+    }
+
     private fun openCard() {
         val r = root ?: return
         val p = params ?: return
         val s = session ?: return
         if (noteOwner != s.id) {
-            setNoteText(s.note)
-            cardSaved = s.note
-            noteOwner = s.id
+            flushNote()
+            loadNote(s)
         } else {
             syncNote(s)
         }
@@ -471,6 +524,14 @@ class FloatingWindow(
         cardSaved = s.note
     }
 
+    /** Põe no campo do card a nota dessa sessão, como está no banco. */
+    private fun loadNote(s: Session) {
+        handler.removeCallbacks(saveNote)
+        setNoteText(s.note)
+        cardSaved = s.note
+        noteOwner = s.id
+    }
+
     private fun setNoteText(value: String) {
         settingText = true
         cardNote.setText(value)
@@ -495,25 +556,34 @@ class FloatingWindow(
     // ---- Desenho ----
 
     private fun render(now: Clock?) {
-        val s = session ?: return
-        val paused = s.statusEnum == Status.PAUSADA
-        val color = context.getColor(if (finished) R.color.dot_done else if (paused) R.color.dot_paused else R.color.dot_running)
-        val time = when {
-            finished -> TimeEngine.formatDuration(s.durationMs ?: s.accumulatedMs)
-            now != null -> TimeEngine.display(s.toRun(), now)
-            else -> pillTime.text.toString().ifEmpty { TimeEngine.formatDuration(s.accumulatedMs) }
+        for (row in rows) {
+            val s = sessions.firstOrNull { it.id == row.id } ?: continue
+            val paused = s.statusEnum == Status.PAUSADA
+            setDot(row.dot, context.getColor(if (paused) R.color.dot_paused else R.color.dot_running))
+            row.name.text = shortLabel(s.taskName)
+            row.time.text = when {
+                now != null -> TimeEngine.display(s.toRun(), now)
+                else -> row.time.text.toString().ifEmpty { TimeEngine.formatDuration(s.accumulatedMs) }
+            }
+            row.toggle.setImageResource(if (paused) R.drawable.ic_play else R.drawable.ic_pause)
+            row.toggle.contentDescription = if (paused) "Retomar" else "Pausar"
         }
-        setDot(pillDot, color)
-        setDot(cardDot, color)
-        pillName.text = s.taskName
-        cardName.text = s.taskName
-        pillTime.text = time
-        cardTime.text = time
-        pillToggle.setImageResource(if (paused) R.drawable.ic_play else R.drawable.ic_pause)
-        pillToggle.contentDescription = if (paused) "Retomar" else "Pausar"
-        cardToggle.text = if (paused) "Retomar" else "Pausar"
+        session?.let { s ->
+            val paused = s.statusEnum == Status.PAUSADA
+            val color = context.getColor(if (finished) R.color.dot_done else if (paused) R.color.dot_paused else R.color.dot_running)
+            val time = when {
+                finished -> TimeEngine.formatDuration(s.durationMs ?: s.accumulatedMs)
+                now != null -> TimeEngine.display(s.toRun(), now)
+                else -> rows.firstOrNull { it.id == s.id }?.time?.text?.toString()?.ifEmpty { null }
+                    ?: cardTime.text.toString().ifEmpty { TimeEngine.formatDuration(s.accumulatedMs) }
+            }
+            setDot(cardDot, color)
+            cardName.text = s.taskName
+            cardTime.text = time
+            cardToggle.text = if (paused) "Retomar" else "Pausar"
+        }
         if (look == Look.PILL) {
-            // O nome pode ter mudado de tamanho: mantém a pílula encostada na borda.
+            // As linhas podem ter mudado de tamanho: mantém a pílula encostada na borda.
             placePill()
             apply()
         }

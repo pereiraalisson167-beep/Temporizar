@@ -12,7 +12,7 @@ import br.com.temporizar.app.TemporizarApp
 import kotlinx.coroutines.launch
 
 /**
- * Alarme do fim da regressiva. Usa elapsedRealtime (não muda se o relógio for ajustado) e dispara
+ * Alarme do fim da regressiva, um por sessão (várias podem correr ao mesmo tempo). Usa elapsedRealtime (não muda se o relógio for ajustado) e dispara
  * mesmo com a tela apagada. Com alarme exato negado, cai para o alarme aproximado sem quebrar.
  */
 class EndAlarm(private val context: Context) {
@@ -22,9 +22,9 @@ class EndAlarm(private val context: Context) {
     fun canBeExact(): Boolean =
         Build.VERSION.SDK_INT < Build.VERSION_CODES.S || manager?.canScheduleExactAlarms() == true
 
-    fun schedule(atElapsed: Long) {
+    fun schedule(sessionId: Long, atElapsed: Long) {
         val am = manager ?: return
-        val pi = pendingIntent()
+        val pi = pendingIntent(sessionId)
         val exact = runCatching {
             if (canBeExact()) {
                 am.setExactAndAllowWhileIdle(AlarmManager.ELAPSED_REALTIME_WAKEUP, atElapsed, pi)
@@ -42,25 +42,29 @@ class EndAlarm(private val context: Context) {
         }
     }
 
-    fun cancel() {
-        runCatching { manager?.cancel(pendingIntent()) }
+    fun cancel(sessionId: Long) {
+        runCatching { manager?.cancel(pendingIntent(sessionId)) }
             .onFailure { Log.w(TAG, "Falha ao cancelar o alarme do fim", it) }
     }
 
-    private fun pendingIntent(): PendingIntent = PendingIntent.getBroadcast(
+    /** O código de pedido separa os alarmes das sessões (o extra não entra na comparação do Android). */
+    private fun pendingIntent(sessionId: Long): PendingIntent = PendingIntent.getBroadcast(
         context,
-        REQUEST_CODE,
-        Intent(context, AlarmReceiver::class.java).setAction(ACTION_END),
+        REQUEST_CODE + (sessionId % 1_000_000L).toInt(),
+        Intent(context, AlarmReceiver::class.java)
+            .setAction(ACTION_END)
+            .putExtra(EXTRA_SESSION_ID, sessionId),
         PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
     )
 
     companion object {
         const val ACTION_END = "br.com.temporizar.app.FIM_DO_TEMPO"
+        const val EXTRA_SESSION_ID = "sessionId"
         private const val REQUEST_CODE = 100
     }
 }
 
-/** Recebe o alarme do fim: registra o fim (se a regressiva zerou) ou reagenda. */
+/** Recebe o alarme do fim: registra o fim das regressivas que zeraram e reagenda as outras. */
 class AlarmReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         val app = context.applicationContext as TemporizarApp

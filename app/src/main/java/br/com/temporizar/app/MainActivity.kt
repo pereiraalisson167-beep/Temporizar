@@ -51,7 +51,7 @@ class MainActivity : ComponentActivity() {
         // A tela aberta é o momento certo de ligar o serviço em primeiro plano.
         lifecycleScope.launch {
             logFailure("Falha ao conferir a sessão ao abrir a tela") {
-                if (app.controller.recover() != null) SessionService.start(this@MainActivity)
+                if (app.controller.recover().isNotEmpty()) SessionService.start(this@MainActivity)
             }
         }
     }
@@ -68,8 +68,12 @@ class MainActivity : ComponentActivity() {
         if (Permissions.overlayAllowed(this)) moveTaskToBack(true)
     }
 
-    /** Botões da notificação: Finalizar e "Tempo encerrado — toque para anotar". */
+    /** Botões da notificação: Finalizar e "Tempo encerrado — toque para anotar"; "+ Novo" da pílula. */
     private fun handle(intent: Intent?) {
+        if (intent?.action == ACTION_NEW) {
+            app.newSessionRequests.value += 1
+            return
+        }
         val id = intent?.getLongExtra(EXTRA_SESSION_ID, -1L) ?: -1L
         if (id <= 0) return
         when (intent?.action) {
@@ -86,6 +90,7 @@ class MainActivity : ComponentActivity() {
     companion object {
         const val ACTION_FINISH = "br.com.temporizar.app.FINALIZAR"
         const val ACTION_NOTE = "br.com.temporizar.app.ANOTAR"
+        const val ACTION_NEW = "br.com.temporizar.app.NOVO"
         const val EXTRA_SESSION_ID = "sessionId"
     }
 }

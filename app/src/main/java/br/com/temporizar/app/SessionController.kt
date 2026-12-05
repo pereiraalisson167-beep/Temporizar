@@ -1,6 +1,5 @@
 package br.com.temporizar.app
 
-import br.com.temporizar.app.data.RecentName
 import br.com.temporizar.app.data.Session
 import br.com.temporizar.app.data.SessionDao
 import br.com.temporizar.app.domain.Clock
@@ -10,29 +9,45 @@ import br.com.temporizar.app.domain.Run
 import br.com.temporizar.app.domain.Status
 import br.com.temporizar.app.domain.TimeEngine
 import br.com.temporizar.app.domain.appendSnippet
-import br.com.temporizar.app.domain.cleanName
+import br.com.temporizar.app.domain.startLabel
 import br.com.temporizar.app.domain.taskKeyOf
 import br.com.temporizar.app.system.EndAlarm
 import br.com.temporizar.app.system.Notifier
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import java.time.ZoneId
 import java.util.UUID
 
-/** Estado da sessão: Ocioso → Rodando ⇄ Pausado → AguardandoNota → Ocioso. */
-sealed interface EngineState {
-    data object Carregando : EngineState
-    data object Ocioso : EngineState
-    data class Rodando(val session: Session) : EngineState
-    data class Pausado(val session: Session) : EngineState
-    data class AguardandoNota(val sessionId: Long) : EngineState
+/**
+ * Estado das sessões. Desde a 1.2.0 várias sessões podem correr ao mesmo tempo.
+ * - [active]: em andamento (rodando ou pausadas), da mais antiga para a mais nova;
+ * - [awaitingIds]: terminaram e aguardam a nota ("O que foi feito nesse período?"), na ordem em
+ *   que terminaram; [awaiting] traz essas sessões como estão no banco.
+ */
+data class Engine(
+    val loaded: Boolean = false,
+    val active: List<Session> = emptyList(),
+    val awaitingIds: List<Long> = emptyList(),
+    val awaiting: List<Session> = emptyList(),
+    /** [awaiting] já reflete [awaitingIds] (a consulta ao banco terminou). */
+    val awaitingLoaded: Boolean = true
+) {
+    /** Sessões já concluídas cujo card ou tela de nota deve abrir (a primeira da fila). */
+    val noteReady: List<Session> get() = awaiting.filter { !it.isActive }
+    val isIdle: Boolean get() = active.isEmpty() && awaitingIds.isEmpty()
 }
 
 sealed interface StartResult {
@@ -41,10 +56,11 @@ sealed interface StartResult {
 }
 
 /**
- * Única porta de entrada para mudar uma sessão. O estado é derivado do banco (a sessão ativa) e
+ * Única porta de entrada para mudar uma sessão. O estado é derivado do banco (as sessões ativas) e
  * de quem aguarda nota. Cada mudança passa por um Mutex e por um UPDATE condicionado ao estado
  * atual, então toques simultâneos (Finalizar no mesmo instante do 00:00) nunca duplicam registro.
  */
+@OptIn(ExperimentalCoroutinesApi::class)
 class SessionController(
     private val dao: SessionDao,
     private val clock: ClockSource,
@@ -53,20 +69,37 @@ class SessionController(
     private val scope: CoroutineScope
 ) {
     private val mutex = Mutex()
-    private val awaitingNote = MutableStateFlow<Long?>(null)
+    private val awaitingNote = MutableStateFlow<List<Long>>(emptyList())
 
-    val state: StateFlow<EngineState> = combine(dao.observeActive(), awaitingNote) { active, pending ->
-        when {
-            active != null && active.statusEnum == Status.RODANDO -> EngineState.Rodando(active)
-            active != null -> EngineState.Pausado(active)
-            pending != null -> EngineState.AguardandoNota(pending)
-            else -> EngineState.Ocioso
+    /** As sessões que aguardam nota, como estão no banco, junto com a lista de ids consultada. */
+    private val awaitingSessions: Flow<Pair<List<Long>, List<Session>>> = awaitingNote.flatMapLatest { ids ->
+        if (ids.isEmpty()) {
+            flowOf(ids to emptyList())
+        } else {
+            dao.observeByIds(ids).map { rows -> ids to ids.mapNotNull { id -> rows.firstOrNull { it.id == id } } }
         }
-    }.stateIn(scope, SharingStarted.Eagerly, EngineState.Carregando)
+    }
+
+    /**
+     * A lista de quem aguarda nota entra direto (não só pela consulta ao banco): ela muda antes do
+     * UPDATE que conclui a sessão, então nunca aparece um instante "sem nada" entre ativa e concluída.
+     */
+    val engine: StateFlow<Engine> = combine(dao.observeActiveList(), awaitingNote, awaitingSessions) { active, ids, (queried, rows) ->
+        Engine(
+            loaded = true,
+            active = active,
+            awaitingIds = ids,
+            awaiting = rows.filter { it.id in ids },
+            awaitingLoaded = queried == ids
+        )
+    }.stateIn(scope, SharingStarted.Eagerly, Engine())
 
     fun now(): Clock = clock.now()
 
+    /** Sessão em andamento mais recente (ou null). */
     suspend fun activeNow(): Session? = dao.active()
+
+    suspend fun activeList(): List<Session> = dao.activeList()
 
     suspend fun byId(id: Long): Session? = dao.byId(id)
 
@@ -74,20 +107,20 @@ class SessionController(
 
     fun finished(): Flow<List<Session>> = dao.observeFinished()
 
-    fun recentNames(): Flow<List<RecentName>> = dao.observeRecentNames()
-
-    suspend fun start(name: String, mode: Mode, plannedMs: Long?, projectId: Long? = null): StartResult = mutex.withLock {
-        val clean = cleanName(name)
-        if (clean.isEmpty()) return@withLock StartResult.Refused("Digite o nome da atividade")
+    /**
+     * Começa uma sessão nova, mesmo com outras em andamento. O app não pede nome: o cabeçalho é a
+     * data e a hora de início ("05/12/2026 22:30"), gravado no lugar do nome da atividade.
+     */
+    suspend fun start(mode: Mode, plannedMs: Long?, projectId: Long? = null): StartResult = mutex.withLock {
         if (mode == Mode.REGRESSIVA && (plannedMs == null || plannedMs < TimeEngine.MINUTE_MS)) {
             return@withLock StartResult.Refused("O tempo mínimo é 1 minuto")
         }
-        dao.active()?.let { return@withLock StartResult.Refused("Já há uma sessão em andamento: ${it.taskName}") }
         val now = clock.now()
+        val label = startLabel(now.wall, ZoneId.systemDefault())
         val session = Session(
             uuid = UUID.randomUUID().toString(),
-            taskName = clean,
-            taskKey = taskKeyOf(clean),
+            taskName = label,
+            taskKey = taskKeyOf(label),
             mode = mode.name,
             plannedMs = if (mode == Mode.REGRESSIVA) plannedMs else null,
             status = Status.RODANDO.name,
@@ -102,9 +135,7 @@ class SessionController(
             projectId = projectId
         )
         val id = dao.insert(session)
-        awaitingNote.value = null
-        notifier.cancelEnd()
-        scheduleEnd(session.toRun(), now)
+        scheduleEnd(id, session.toRun(), now)
         StartResult.Started(id)
     }
 
@@ -113,7 +144,7 @@ class SessionController(
         if (s.statusEnum != Status.RODANDO) return@withLock
         val now = clock.now()
         val paused = TimeEngine.pause(s.toRun(), now)
-        if (dao.pause(id, paused.accumulatedMs, now.bootCount, now.wall) > 0) alarm.cancel()
+        if (dao.pause(id, paused.accumulatedMs, now.bootCount, now.wall) > 0) alarm.cancel(id)
     }
 
     suspend fun resume(id: Long) = mutex.withLock {
@@ -121,7 +152,7 @@ class SessionController(
         if (s.statusEnum != Status.PAUSADA) return@withLock
         val now = clock.now()
         if (dao.resume(id, now.elapsed, now.wall, now.bootCount, now.wall) > 0) {
-            scheduleEnd(TimeEngine.resume(s.toRun(), now), now)
+            scheduleEnd(id, TimeEngine.resume(s.toRun(), now), now)
         }
     }
 
@@ -138,55 +169,65 @@ class SessionController(
         finishLocked(s, recoverLocked(s, now), now) != null
     }
 
-    /** Alarme do fim: registra o fim se a regressiva zerou; se disparou cedo, reagenda. */
+    /** Alarme do fim: registra o fim das regressivas que zeraram; se disparou cedo, reagenda. */
     suspend fun onAlarm() {
         checkExpiry()
     }
 
-    /** Chamado pelo alarme, pelo serviço e pelas telas quando o visor chega a 00:00. */
+    /**
+     * Chamado pelo alarme, pelo serviço e pelas telas quando um visor chega a 00:00: registra o fim
+     * de toda regressiva que zerou e reagenda o alarme das outras. Devolve se alguma terminou.
+     */
     suspend fun checkExpiry(): Boolean = mutex.withLock {
-        val s = dao.active() ?: return@withLock false
-        if (s.statusEnum != Status.RODANDO) return@withLock false
         val now = clock.now()
-        val run = recoverLocked(s, now)
-        if (TimeEngine.isExpired(run, now)) {
-            val done = finishLocked(s, run, now)
-            if (done != null) notifier.showEnd(done, rebooted = run.interrupted)
-            done != null
-        } else {
-            scheduleEnd(run, now)
-            false
+        var ended = false
+        for (s in dao.activeList()) {
+            if (s.statusEnum != Status.RODANDO) continue
+            val run = recoverLocked(s, now)
+            if (TimeEngine.isExpired(run, now)) {
+                val done = finishLocked(s, run, now)
+                if (done != null) {
+                    notifier.showEnd(done, rebooted = run.interrupted)
+                    ended = true
+                }
+            } else {
+                scheduleEnd(s.id, run, now)
+            }
         }
+        ended
     }
 
     /**
-     * Ao abrir o app, no boot e depois de uma atualização: corrige o trecho se o celular
-     * reiniciou, conclui a regressiva vencida e reagenda o alarme. Devolve a sessão ativa.
+     * Ao abrir o app, no boot e depois de uma atualização: corrige o trecho das sessões se o celular
+     * reiniciou, conclui as regressivas vencidas e reagenda os alarmes. Devolve as que seguem ativas.
      */
-    suspend fun recover(): Session? = mutex.withLock {
-        val s = dao.active() ?: return@withLock null
+    suspend fun recover(): List<Session> = mutex.withLock {
         val now = clock.now()
-        val wasRebooted = TimeEngine.needsReboot(s.toRun(), now)
-        val run = recoverLocked(s, now)
-        if (run.status == Status.RODANDO && TimeEngine.isExpired(run, now)) {
-            val done = finishLocked(s, run, now)
-            if (done != null) notifier.showEnd(done, rebooted = run.interrupted)
-            return@withLock null
+        val still = mutableListOf<Session>()
+        for (s in dao.activeList()) {
+            val wasRebooted = TimeEngine.needsReboot(s.toRun(), now)
+            val run = recoverLocked(s, now)
+            if (run.status == Status.RODANDO && TimeEngine.isExpired(run, now)) {
+                val done = finishLocked(s, run, now)
+                if (done != null) notifier.showEnd(done, rebooted = run.interrupted)
+                continue
+            }
+            if (run.status == Status.RODANDO) scheduleEnd(s.id, run, now)
+            if (wasRebooted) notifier.showRebootNotice(s)
+            dao.byId(s.id)?.takeIf { it.isActive }?.let { still += it }
         }
-        if (run.status == Status.RODANDO) scheduleEnd(run, now)
-        if (wasRebooted) notifier.showRebootNotice(s)
-        dao.byId(s.id)
+        still
     }
 
-    /** A tela de nota foi concluída ou fechada: volta ao Ocioso. A nota já está no banco. */
+    /** A tela ou o card de nota foi concluído ou fechado. A nota já está no banco. */
     fun noteDone(id: Long) {
-        if (awaitingNote.value == id) awaitingNote.value = null
-        notifier.cancelEnd()
+        awaitingNote.update { ids -> ids - id }
+        notifier.cancelEnd(id)
     }
 
     /** Anota o fim da sessão aberta pela notificação, mesmo depois de o processo ter sido recriado. */
     fun awaitNote(id: Long) {
-        awaitingNote.value = id
+        awaitingNote.update { ids -> if (id in ids) ids else ids + id }
     }
 
     suspend fun saveNote(id: Long, note: String) {
@@ -195,11 +236,12 @@ class SessionController(
 
     /**
      * "Anotar no Temporizar" e Compartilhar: anexa o trecho ("• trecho" em linha nova) à nota da
-     * sessão em andamento ou, se ela acabou de terminar, à que aguarda a nota. Grava na hora.
+     * sessão em andamento mais recente ou, se nenhuma estiver em andamento, à que aguarda a nota.
+     * Grava na hora.
      * Devolve a sessão anotada, ou null se não houver nenhuma.
      */
     suspend fun appendToCurrent(snippet: String): Session? = mutex.withLock {
-        val target = dao.active() ?: awaitingNote.value?.let { dao.byId(it) } ?: return@withLock null
+        val target = dao.active() ?: awaitingNote.value.lastOrNull()?.let { dao.byId(it) } ?: return@withLock null
         val note = appendSnippet(target.note, snippet)
         if (note != target.note) dao.updateNote(target.id, note, clock.now().wall)
         target
@@ -237,21 +279,21 @@ class SessionController(
 
     private suspend fun finishLocked(s: Session, run: Run, now: Clock): Session? {
         val f = TimeEngine.finish(run, now)
-        // Marca "aguardando nota" antes do UPDATE: assim o estado passa direto de Rodando para
-        // AguardandoNota, sem um instante de Ocioso no meio (que faria o serviço se encerrar).
-        val previous = awaitingNote.value
-        awaitingNote.value = s.id
+        // Marca "aguardando nota" antes do UPDATE: assim a sessão passa direto de ativa para
+        // aguardando nota, sem um instante sem nada no meio (que faria o serviço se encerrar).
+        val wasAwaiting = s.id in awaitingNote.value
+        awaitNote(s.id)
         val changed = dao.finish(s.id, f.endedAtWall, f.durationMs, now.wall)
         if (changed == 0) {
-            awaitingNote.value = previous
+            if (!wasAwaiting) awaitingNote.update { ids -> ids - s.id }
             return null
         }
-        alarm.cancel()
+        alarm.cancel(s.id)
         return dao.byId(s.id)
     }
 
-    private fun scheduleEnd(run: Run, now: Clock) {
+    private fun scheduleEnd(id: Long, run: Run, now: Clock) {
         val at = TimeEngine.endAtElapsed(run, now)
-        if (at != null) alarm.schedule(at) else alarm.cancel()
+        if (at != null) alarm.schedule(id, at) else alarm.cancel(id)
     }
 }
