@@ -18,12 +18,13 @@ Primeira leitura ao retomar. A especificação viva está em `CLAUDE.md`.
   histórico mantido). Testada pelo dono no Moto G35 (04/12/2026): funcionando.
 - **1.2.0** (pedida pelo dono em 05/12/2026): sem nome da atividade (o cabeçalho é a data e a hora
   de início) e várias sessões ao mesmo tempo, com "+ Novo" na pílula. Em PR para `main`, no ramo
-  `claude/project-thread-h88aex`; ainda não compilada nem conferida no emulador (o "Conferir telas"
-  só roda em `main`/`dev` ou acionado à mão). Não publicada.
+  `claude/project-thread-h88aex` (PR 2), também enviada a `dev` com a autorização do dono.
+  "Conferir telas" verde em `dev` (commit 5fa4901): testes, APK e roteiro do emulador sem falhas,
+  com atualização real 1.1.0 → 1.2.0 e duas sessões ao mesmo tempo. Não publicada (sai no merge em `main`).
 - Segredo da chave: `TEMPORIZAR_KEY` (nome corrigido pelo dono). A chave está em
   `keystore/temporizar-release.p12`; perder ou trocar a senha impede atualizar sem desinstalar.
 - Execuções cujo commit muda arquivo de workflow ficam retidas ("action_required") até o dono
-  aprovar no GitHub (proteção de repositórios públicos). Evitar mexer em `.github/workflows`.
+  aprovar no GitHub (proteção de repositórios públicos). Evitar mexer em `.github/workflows`. O "Conferir telas" só roda sozinho em `main` e `dev`.
 
 ## Versões publicadas
 | Versão | Tag | Data | Observação |
@@ -148,8 +149,7 @@ Primeira leitura ao retomar. A especificação viva está em `CLAUDE.md`.
 - Só o celular real confirma na Fase 3: "Anotar no Temporizar" no menu de texto do Chrome/WhatsApp
   (alguns apps escondem esse menu), o aviso do Android ao ler a área de transferência e o
   teclado da Motorola com o card.
-- 1.2.0: rodar o "Conferir telas" no ramo do PR (Actions > Conferir telas > Run workflow) ou
-  liberar o push em `dev`; o roteiro `ci/ui/run.py` já cobre duas sessões ao mesmo tempo.
+- 1.2.0: merge do PR 2 em `main` (publica a versão), a cargo do dono.
 - Só o celular real confirma na 1.2.0: a pílula mais alta com duas ou três sessões na MyUX, abrir o
   app pelo "+ Novo" com a pílula na tela e dois sons de fim seguidos.
 - Só o celular real confirma na Fase 4: salvar o backup no Google Drive pela tela "Salvar" do
