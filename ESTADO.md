@@ -15,7 +15,11 @@ Primeira leitura ao retomar. A especificação viva está em `CLAUDE.md`.
 - **1.0.0 aprovada pelo dono** em 30/11/2026: testada no Moto G35, "tudo ok".
 - **Fase 4 (1.1.0)**: pedida pelo dono em 30/11/2026 e publicada no mesmo dia (v1.1.0-6). CI verde no
   emulador (API 34) na primeira rodada, com atualização real 1.0.0 → 1.1.0 (banco 1 → 2,
-  histórico mantido). Parado aqui, aguardando o teste do dono no celular.
+  histórico mantido). Testada pelo dono no Moto G35 (04/12/2026): funcionando.
+- **1.2.0** (pedida pelo dono em 05/12/2026): sem nome da atividade (o cabeçalho é a data e a hora
+  de início) e várias sessões ao mesmo tempo, com "+ Novo" na pílula. Em PR para `main`, no ramo
+  `claude/project-thread-h88aex`; ainda não compilada nem conferida no emulador (o "Conferir telas"
+  só roda em `main`/`dev` ou acionado à mão). Não publicada.
 - Segredo da chave: `TEMPORIZAR_KEY` (nome corrigido pelo dono). A chave está em
   `keystore/temporizar-release.p12`; perder ou trocar a senha impede atualizar sem desinstalar.
 - Execuções cujo commit muda arquivo de workflow ficam retidas ("action_required") até o dono
@@ -33,7 +37,7 @@ Primeira leitura ao retomar. A especificação viva está em `CLAUDE.md`.
 - Segredo do repositório: `TEMPORIZAR_KEY` (nome dado pelo dono). O workflow o entrega aos scripts
   como `KEYSTORE_PASSWORD`. Mínimo de 12 caracteres; a chave é criada no primeiro build em `main`
   e gravada em `keystore/temporizar-release.p12` (alias `temporizar`).
-- Nome da atividade é obrigatório para iniciar ("Digite o nome da atividade").
+- Desde a 1.2.0 o app não pede nome: veja "Decisões da 1.2.0".
 - Campo HH:MM aceita "00:25", "1:30", "130" (= 1 h 30) e "45" (= 45 min). Máximo de 24 h na regressiva.
   Valor inicial do campo: 00:25.
 - Notificação da sessão: título = nome; texto "00:25 restantes", "00:12 decorridos" ou
@@ -97,11 +101,31 @@ Primeira leitura ao retomar. A especificação viva está em `CLAUDE.md`.
   O cartão de situação fica em destaque sem backup em arquivo ou com o último há mais de 30 dias.
 - Menu ⋮ do Início: Projetos, Backup e planilha, Permissões.
 
+## Decisões da 1.2.0 (sem nome; várias sessões ao mesmo tempo) — valores padrão
+- O Início não tem mais o campo "Nome da atividade" nem as sugestões e chips das recentes. O
+  cabeçalho de cada sessão é a data e a hora de início ("05/12/2026 22:30"), gravado no lugar do
+  nome (`taskName`), então aparece igual no card, na notificação, no histórico, no resumo, na
+  planilha e no backup. Na pílula, curto: "05/12 22:30". Sem mudança no banco (continua versão 2).
+- Sessões antigas mantêm o nome. O filtro e a soma "por atividade" só consideram as que têm nome;
+  sem nenhuma, o filtro não aparece no histórico e o resumo do dia não traz "Por atividade".
+- Como não há mais nome, o projeto não vem marcado sozinho: escolhe-se no Início a cada sessão.
+- Várias sessões podem correr ao mesmo tempo, sem limite. Cada regressiva tem o seu alarme do fim.
+- Pílula: uma linha por sessão (ponto, data e hora curtas, HH:MM e Pausar/Retomar) e, embaixo,
+  "+ Novo". Tocar numa linha abre o card daquela sessão; arrastar qualquer parte move a pílula.
+- "+ Novo" abre o app no Início, que mostra as sessões em andamento em cima e o formulário
+  ("Novo temporizador ou cronômetro") embaixo, para escolher modo e tempo. Iniciar devolve à pílula.
+- Notificação fixa: com uma sessão, igual à de antes (com Pausar/Retomar e Finalizar); com várias,
+  "N sessões em andamento" e uma linha por sessão, sem botões (pausar e finalizar pela pílula ou
+  pelo app). Cada fim de regressiva tem a sua notificação "Tempo encerrado".
+- Quando uma sessão termina com outras rodando, abre o card "O que foi feito nesse período?" dela;
+  ao concluir, a pílula volta com as outras. Se várias terminarem juntas, os cards abrem um de cada
+  vez. "Anotar no Temporizar" e Compartilhar anexam à sessão em andamento mais recente.
+
 ## Como o tempo funciona (resumo técnico)
 - `domain/TimeEngine.kt`: funções puras, testadas em `TimeEngineTest` e `FormatsTest` (29 testes,
   rodam também fora do Android).
 - `SessionController`: Mutex + UPDATEs condicionados (`WHERE status IN ('RODANDO','PAUSADA')`);
-  estado derivado do banco (sessão ativa) + "aguardando nota".
+  estado derivado do banco (sessões ativas) + fila "aguardando nota" (`Engine`).
 - `SessionService`: serviço em primeiro plano `specialUse`, START_STICKY; atualiza a notificação na
   virada do minuto e ao ligar a tela.
 - `EndAlarm`: `setExactAndAllowWhileIdle(ELAPSED_REALTIME_WAKEUP)`; sem permissão de exato, usa o
@@ -124,7 +148,10 @@ Primeira leitura ao retomar. A especificação viva está em `CLAUDE.md`.
 - Só o celular real confirma na Fase 3: "Anotar no Temporizar" no menu de texto do Chrome/WhatsApp
   (alguns apps escondem esse menu), o aviso do Android ao ler a área de transferência e o
   teclado da Motorola com o card.
-- Teste da 1.1.0 no Moto G35 (checklist enviado na entrega da Fase 4).
+- 1.2.0: rodar o "Conferir telas" no ramo do PR (Actions > Conferir telas > Run workflow) ou
+  liberar o push em `dev`; o roteiro `ci/ui/run.py` já cobre duas sessões ao mesmo tempo.
+- Só o celular real confirma na 1.2.0: a pílula mais alta com duas ou três sessões na MyUX, abrir o
+  app pelo "+ Novo" com a pílula na tela e dois sons de fim seguidos.
 - Só o celular real confirma na Fase 4: salvar o backup no Google Drive pela tela "Salvar" do
   Android, abrir a planilha no Excel/Google Planilhas do celular, o backup automático continuar
   gravando na pasta depois de dias (a MyUX pode limitar) e a restauração num celular novo.
