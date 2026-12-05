@@ -270,6 +270,11 @@ def open_app():
 
 def first_run_permissions(prefix):
     """Na primeira abertura aparece a tela de Permissões."""
+    # Um aviso do sistema ("Pixel Launcher isn't responding") pode cobrir a tela logo depois de
+    # instalar: manda esperar antes de conferir.
+    for _ in range(3):
+        if not press_wait_dialog():
+            break
     if visible("Continuar"):
         check("tela de permissoes na primeira abertura", visible("Bateria sem restrições"))
         shot(prefix + "permissoes-primeira-abertura")
