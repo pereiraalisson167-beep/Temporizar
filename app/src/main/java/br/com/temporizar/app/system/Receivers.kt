@@ -36,8 +36,8 @@ class ActionReceiver : BroadcastReceiver() {
 }
 
 /**
- * Celular ligado de novo ou app atualizado: recalcula a sessão ativa pelo relógio de parede,
- * conclui a regressiva vencida, reagenda o alarme e volta a mostrar a sessão.
+ * Celular ligado de novo ou app atualizado: recalcula as sessões ativas pelo relógio de parede,
+ * conclui as regressivas vencidas, reagenda os alarmes e volta a mostrar as sessões.
  */
 class BootReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
@@ -47,7 +47,7 @@ class BootReceiver : BroadcastReceiver() {
         app.scope.launch {
             try {
                 val active = app.controller.recover()
-                if (active != null) SessionService.start(app, fromBackground = true)
+                if (active.isNotEmpty()) SessionService.start(app, fromBackground = true)
             } catch (e: Exception) {
                 Log.w(TAG, "Falha ao recuperar a sessão depois do reinício", e)
             } finally {

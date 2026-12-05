@@ -16,6 +16,23 @@ fun taskKeyOf(name: String): String = cleanName(name).lowercase(PT_BR)
 /** Nome como é gravado: sem espaços nas pontas nem repetidos. */
 fun cleanName(name: String): String = name.trim().replace(Regex("\\s+"), " ")
 
+private val START_LABEL: DateTimeFormatter = DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm", PT_BR)
+private val START_LABEL_REGEX = Regex("""(\d\d/\d\d)/\d{4} (\d\d:\d\d)""")
+
+/**
+ * Cabeçalho de uma sessão nova: a data e a hora em que ela começou ("05/12/2026 22:30").
+ * Desde a 1.2.0 o app não pede mais o nome da atividade; o cabeçalho fica gravado no lugar dele.
+ */
+fun startLabel(wall: Long, zone: ZoneId): String =
+    Instant.ofEpochMilli(wall).atZone(zone).format(START_LABEL)
+
+/** O nome é um cabeçalho de data e hora de início (e não um nome digitado). */
+fun isStartLabel(name: String): Boolean = START_LABEL_REGEX.matches(name.trim())
+
+/** Versão curta para a pílula: "05/12/2026 22:30" → "05/12 22:30"; outros nomes ficam iguais. */
+fun shortLabel(name: String): String =
+    START_LABEL_REGEX.matchEntire(name.trim())?.let { "${it.groupValues[1]} ${it.groupValues[2]}" } ?: name
+
 /** "1 sessão", "2 sessões". */
 fun plural(count: Int, singular: String, plural: String): String =
     "$count ${if (count == 1) singular else plural}"
@@ -115,9 +132,14 @@ fun groupByDay(items: List<HistoryItem>, zone: ZoneId): List<HistoryDay> =
 
 data class TaskTotal(val taskKey: String, val taskName: String, val count: Int, val totalMs: Long, val lastStartedAt: Long)
 
-/** Soma por atividade (pelo taskKey); o nome mostrado é o da sessão mais recente. */
+/**
+ * Soma por atividade (pelo taskKey); o nome mostrado é o da sessão mais recente. Sessões sem nome
+ * próprio (cabeçalho com a data e a hora de início, desde a 1.2.0) não entram: cada uma seria uma
+ * "atividade" de uma sessão só.
+ */
 fun totalsByTask(items: List<HistoryItem>): List<TaskTotal> =
-    items.groupBy { it.taskKey }
+    items.filterNot { isStartLabel(it.taskName) }
+        .groupBy { it.taskKey }
         .map { (key, list) ->
             val latest = list.maxBy { it.startedAtWall }
             TaskTotal(key, latest.taskName, list.size, list.sumOf { it.durationMs }, latest.startedAtWall)

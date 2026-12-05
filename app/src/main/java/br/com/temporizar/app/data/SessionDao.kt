@@ -23,6 +23,16 @@ interface SessionDao {
     @Query("SELECT * FROM sessions WHERE status IN ('RODANDO','PAUSADA') ORDER BY id DESC LIMIT 1")
     fun observeActive(): Flow<Session?>
 
+    /** Sessões em andamento (podem ser várias ao mesmo tempo), da mais antiga para a mais nova. */
+    @Query("SELECT * FROM sessions WHERE status IN ('RODANDO','PAUSADA') ORDER BY id")
+    suspend fun activeList(): List<Session>
+
+    @Query("SELECT * FROM sessions WHERE status IN ('RODANDO','PAUSADA') ORDER BY id")
+    fun observeActiveList(): Flow<List<Session>>
+
+    @Query("SELECT * FROM sessions WHERE id IN (:ids)")
+    fun observeByIds(ids: List<Long>): Flow<List<Session>>
+
     @Query("SELECT * FROM sessions WHERE id = :id")
     suspend fun byId(id: Long): Session?
 

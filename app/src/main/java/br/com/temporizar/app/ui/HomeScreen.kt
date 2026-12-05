@@ -1,6 +1,5 @@
 package br.com.temporizar.app.ui
 
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -27,6 +26,7 @@ import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material.icons.outlined.Tune
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.FilterChip
@@ -42,6 +42,7 @@ import androidx.compose.material3.SuggestionChip
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -52,14 +53,12 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
-import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import br.com.temporizar.app.EngineState
 import br.com.temporizar.app.StartResult
 import br.com.temporizar.app.data.Session
 import br.com.temporizar.app.domain.MAX_PLANNED_MINUTES
@@ -67,12 +66,9 @@ import br.com.temporizar.app.domain.MIN_PLANNED_MINUTES
 import br.com.temporizar.app.domain.Mode
 import br.com.temporizar.app.domain.Status
 import br.com.temporizar.app.domain.TimeEngine
-import br.com.temporizar.app.domain.cleanName
 import br.com.temporizar.app.domain.describeMinutes
 import br.com.temporizar.app.domain.minutesToField
 import br.com.temporizar.app.domain.parseHhMm
-import br.com.temporizar.app.domain.recentNames
-import br.com.temporizar.app.domain.suggestions
 import br.com.temporizar.app.ui.theme.Brand
 import kotlinx.coroutines.launch
 import androidx.compose.material.icons.filled.MoreVert
@@ -85,7 +81,10 @@ import kotlinx.coroutines.delay
 
 private val QUICK_MINUTES = listOf(15L, 25L, 45L, 60L)
 
-/** Início: formulário para começar, ou a sessão em andamento no lugar dele. */
+/**
+ * Início: as sessões em andamento (podem ser várias ao mesmo tempo) e, embaixo, o formulário para
+ * começar outra. Não se pede nome: o cabeçalho de cada sessão é a data e a hora de início.
+ */
 @Composable
 fun HomeScreen(
     onHistory: () -> Unit,
@@ -95,7 +94,7 @@ fun HomeScreen(
     onStarted: (Long) -> Unit
 ) {
     val controller = LocalController.current
-    val state by controller.state.collectAsStateWithLifecycle()
+    val engine by controller.engine.collectAsStateWithLifecycle()
     var menu by remember { mutableStateOf(false) }
     Scaffold(
         topBar = {
@@ -124,33 +123,71 @@ fun HomeScreen(
             })
         }
     ) { padding ->
-        when (val s = state) {
-            EngineState.Carregando -> Box(Modifier.fillMaxSize().padding(padding))
-            is EngineState.Rodando -> ActiveSession(s.session, padding)
-            is EngineState.Pausado -> ActiveSession(s.session, padding)
-            else -> StartForm(padding, onStarted)
+        if (!engine.loaded) {
+            Box(Modifier.fillMaxSize().padding(padding))
+        } else {
+            HomeContent(engine.active, padding, onStarted)
         }
     }
 }
 
 @Composable
-private fun StartForm(padding: PaddingValues, onStarted: (Long) -> Unit) {
+private fun HomeContent(active: List<Session>, padding: PaddingValues, onStarted: (Long) -> Unit) {
+    val scroll = rememberScrollState()
+    // "+ Novo" na pílula: rola até o formulário do próximo.
+    val services = appServices()
+    val requests by services.newSessionRequests.collectAsStateWithLifecycle()
+    LaunchedEffect(requests) {
+        if (requests == 0) return@LaunchedEffect
+        delay(250)
+        scroll.animateScrollTo(scroll.maxValue)
+        services.newSessionRequests.value = 0
+    }
+    Column(
+        Modifier
+            .fillMaxSize()
+            .padding(padding)
+            .verticalScroll(scroll)
+            .padding(horizontal = 16.dp, vertical = 8.dp),
+        verticalArrangement = Arrangement.spacedBy(16.dp)
+    ) {
+        active.forEach { session ->
+            key(session.id) { ActiveSession(session) }
+        }
+        if (active.isNotEmpty()) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Icon(
+                    Icons.Outlined.Info,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.size(18.dp)
+                )
+                Spacer(Modifier.width(8.dp))
+                Text(
+                    "O tempo continua na notificação mesmo com o app fechado.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+            HorizontalDivider()
+            Text("Novo temporizador ou cronômetro", style = MaterialTheme.typography.titleMedium)
+        }
+        StartForm(onStarted)
+    }
+}
+
+@Composable
+private fun StartForm(onStarted: (Long) -> Unit) {
     val controller = LocalController.current
     val snackbar = LocalSnackbar.current
     val scope = rememberCoroutineScope()
     val focus = LocalFocusManager.current
-    val recentRows by controller.recentNames().collectAsStateWithLifecycle(initialValue = emptyList())
-    val recent = remember(recentRows) { recentNames(recentRows.map { it.name to it.lastAt }, 30) }
     val projectStore = appServices().projects
     val projects by projectStore.observeByRecentUse().collectAsStateWithLifecycle(initialValue = emptyList())
 
-    var name by rememberSaveable { mutableStateOf("") }
     var projectId by rememberSaveable { mutableStateOf<Long?>(null) }
-    // Depois que a pessoa escolhe o projeto à mão, o app não troca mais sozinho.
-    var projectChosen by rememberSaveable { mutableStateOf(false) }
     var mode by rememberSaveable { mutableStateOf(Mode.REGRESSIVA) }
     var timeText by rememberSaveable { mutableStateOf(minutesToField(25)) }
-    var nameError by rememberSaveable { mutableStateOf(false) }
     var starting by remember { mutableStateOf(false) }
 
     val minutes = parseHhMm(timeText)
@@ -158,17 +195,13 @@ private fun StartForm(padding: PaddingValues, onStarted: (Long) -> Unit) {
 
     fun start() {
         if (starting) return
-        if (cleanName(name).isEmpty()) {
-            nameError = true
-            return
-        }
         if (mode == Mode.REGRESSIVA && !timeOk) return
         starting = true
         focus.clearFocus()
         scope.launch {
             val planned = if (mode == Mode.REGRESSIVA) (minutes ?: 0) * TimeEngine.MINUTE_MS else null
             val project = projectId?.takeIf { id -> projects.any { it.id == id } }
-            when (val r = controller.start(name, mode, planned, project)) {
+            when (val r = controller.start(mode, planned, project)) {
                 is StartResult.Started -> onStarted(r.id)
                 is StartResult.Refused -> snackbar.showSnackbar(r.message)
             }
@@ -176,76 +209,15 @@ private fun StartForm(padding: PaddingValues, onStarted: (Long) -> Unit) {
         }
     }
 
-    Column(
-        Modifier
-            .fillMaxSize()
-            .padding(padding)
-            .verticalScroll(rememberScrollState())
-            .padding(horizontal = 16.dp, vertical = 8.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp)
-    ) {
-        OutlinedTextField(
-            value = name,
-            onValueChange = { name = it.take(80); nameError = false },
-            label = { Text("Nome da atividade") },
-            singleLine = true,
-            isError = nameError,
-            supportingText = if (nameError) {
-                { Text("Digite o nome da atividade") }
-            } else {
-                null
-            },
-            keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences, imeAction = ImeAction.Done),
-            keyboardActions = KeyboardActions(onDone = { focus.clearFocus() }),
-            modifier = Modifier.fillMaxWidth()
-        )
-        val matches = suggestions(recent, name, 3)
-        if (matches.isNotEmpty()) {
-            Column {
-                matches.forEach { suggestion ->
-                    Row(
-                        Modifier
-                            .fillMaxWidth()
-                            .clickable { name = suggestion; nameError = false; focus.clearFocus() }
-                            .padding(horizontal = 12.dp, vertical = 10.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Icon(Icons.Outlined.History, contentDescription = null, modifier = Modifier.size(18.dp))
-                        Spacer(Modifier.width(10.dp))
-                        Text(suggestion, style = MaterialTheme.typography.bodyLarge)
-                    }
-                }
-            }
-        }
-        if (recent.isNotEmpty()) {
-            Text("Recentes", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                recent.take(5).forEach { recentName ->
-                    SuggestionChip(
-                        onClick = { name = recentName; nameError = false; focus.clearFocus() },
-                        label = { Text(recentName, maxLines = 1, overflow = TextOverflow.Ellipsis) }
-                    )
-                }
-            }
-        }
-
-        // Atividade já usada: sugere o projeto da última vez.
-        LaunchedEffect(name) {
-            if (projectChosen) return@LaunchedEffect
-            delay(300)
-            projectId = projectStore.lastProjectOf(name)
-        }
+    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
         ProjectPicker(
             projects = projects,
             selected = projectId,
-            onSelect = { projectId = it; projectChosen = true },
+            onSelect = { projectId = it },
             onCreate = { newName ->
                 scope.launch {
                     val created = projectStore.create(newName)
-                    if (created != null) {
-                        projectId = created.id
-                        projectChosen = true
-                    }
+                    if (created != null) projectId = created.id
                 }
             }
         )
@@ -320,7 +292,7 @@ private fun StartForm(padding: PaddingValues, onStarted: (Long) -> Unit) {
 }
 
 @Composable
-private fun ActiveSession(session: Session, padding: PaddingValues) {
+private fun ActiveSession(session: Session) {
     val controller = LocalController.current
     val scope = rememberCoroutineScope()
     val now = rememberDisplayClock(controller, session)
@@ -330,14 +302,7 @@ private fun ActiveSession(session: Session, padding: PaddingValues) {
     val allProjects by appServices().projects.observeAll().collectAsStateWithLifecycle(initialValue = emptyList())
     val projectName = session.projectId?.let { id -> allProjects.firstOrNull { it.id == id }?.name }
 
-    Column(
-        Modifier
-            .fillMaxSize()
-            .padding(padding)
-            .verticalScroll(rememberScrollState())
-            .padding(horizontal = 16.dp, vertical = 8.dp),
-        verticalArrangement = Arrangement.spacedBy(16.dp)
-    ) {
+    Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
         Card(
             colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer),
             modifier = Modifier.fillMaxWidth()
@@ -408,19 +373,5 @@ private fun ActiveSession(session: Session, padding: PaddingValues) {
             minLines = 3,
             allowPaste = true
         )
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Icon(
-                Icons.Outlined.Info,
-                contentDescription = null,
-                tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.size(18.dp)
-            )
-            Spacer(Modifier.width(8.dp))
-            Text(
-                "O tempo continua na notificação mesmo com o app fechado.",
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-        }
     }
 }

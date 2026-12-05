@@ -22,6 +22,20 @@ class FormatsTest {
     }
 
     @Test
+    fun cabecalhoComDataEHoraDeInicio() {
+        val label = startLabel(wall(2026, 12, 5, 22, 30), zone)
+        assertEquals("05/12/2026 22:30", label)
+        assertEquals(true, isStartLabel(label))
+        assertEquals(false, isStartLabel("Estudar"))
+        assertEquals("05/12 22:30", shortLabel(label))
+        assertEquals("Estudar", shortLabel("Estudar"))
+        // Sessões sem nome próprio não viram "atividades" para o filtro e a soma.
+        val dated = HistoryItem(1, label, taskKeyOf(label), wall(2026, 12, 5, 22, 30), wall(2026, 12, 5, 22, 55), 25 * 60_000L, "")
+        val named = HistoryItem(2, "Estudar", "estudar", wall(2026, 12, 5, 21, 0), wall(2026, 12, 5, 21, 30), 30 * 60_000L, "")
+        assertEquals(listOf("estudar"), totalsByTask(listOf(dated, named)).map { it.taskKey })
+    }
+
+    @Test
     fun singularEPlural() {
         assertEquals("1 sessão", sessionsLabel(1))
         assertEquals("2 sessões", sessionsLabel(2))

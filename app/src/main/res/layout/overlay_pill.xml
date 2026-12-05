@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Pílula flutuante: ponto de estado, nome curto, HH:MM e Pausar/Retomar.
+<!-- Janela flutuante no modo pílula: uma linha por sessão em andamento (layout/overlay_pill_row.xml,
+     colocadas pelo código) e, embaixo, "+ Novo" para começar mais um temporizador ou cronômetro.
      A margem transparente em volta deixa espaço para a sombra dentro da janela. -->
 <FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="wrap_content"
@@ -7,50 +8,25 @@
     android:padding="6dp">
 
     <LinearLayout
+        android:id="@+id/pill_list"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:background="@drawable/bg_pill"
-        android:elevation="4dp"
-        android:gravity="center_vertical"
-        android:minHeight="44dp"
-        android:orientation="horizontal"
-        android:paddingStart="12dp"
-        android:paddingEnd="4dp">
-
-        <View
-            android:id="@+id/pill_dot"
-            android:layout_width="10dp"
-            android:layout_height="10dp" />
+        android:orientation="vertical">
 
         <TextView
-            android:id="@+id/pill_name"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginStart="8dp"
-            android:ellipsize="end"
-            android:maxWidth="110dp"
-            android:singleLine="true"
-            android:textColor="@color/overlay_text_secondary"
-            android:textSize="14sp" />
-
-        <TextView
-            android:id="@+id/pill_time"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginStart="8dp"
-            android:fontFeatureSettings="tnum"
+            android:id="@+id/pill_new"
+            android:layout_width="match_parent"
+            android:layout_height="36dp"
+            android:background="@drawable/bg_pill"
+            android:contentDescription="Novo temporizador ou cronômetro"
+            android:elevation="4dp"
+            android:gravity="center"
+            android:minWidth="88dp"
+            android:paddingStart="12dp"
+            android:paddingEnd="12dp"
+            android:text="+ Novo"
             android:textColor="@color/overlay_text"
-            android:textSize="17sp"
+            android:textSize="14sp"
             android:textStyle="bold" />
-
-        <ImageButton
-            android:id="@+id/pill_toggle"
-            android:layout_width="40dp"
-            android:layout_height="40dp"
-            android:layout_marginStart="2dp"
-            android:background="?android:attr/selectableItemBackgroundBorderless"
-            android:contentDescription="Pausar"
-            android:scaleType="center"
-            android:src="@drawable/ic_pause" />
     </LinearLayout>
 </FrameLayout>

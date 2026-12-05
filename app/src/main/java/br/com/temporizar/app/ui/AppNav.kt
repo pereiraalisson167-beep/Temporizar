@@ -26,7 +26,7 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
-import br.com.temporizar.app.EngineState
+import br.com.temporizar.app.TemporizarApp
 import kotlinx.coroutines.launch
 
 private const val HOME = "inicio"
@@ -45,7 +45,8 @@ fun AppRoot(onStarted: (Long) -> Unit) {
     val snackbar = LocalSnackbar.current
     val context = LocalContext.current
     val rootScope = rememberCoroutineScope()
-    val state by controller.state.collectAsStateWithLifecycle()
+    val engine by controller.engine.collectAsStateWithLifecycle()
+    val newRequests by (context.applicationContext as TemporizarApp).newSessionRequests.collectAsStateWithLifecycle()
 
     // Primeira abertura: mostra as permissões uma única vez, mesmo que a tela seja recriada
     // (girar, tema, teclado) antes de tocar em Continuar.
@@ -59,10 +60,16 @@ fun AppRoot(onStarted: (Long) -> Unit) {
         }
     }
 
-    // Fim do tempo (zerou ou Finalizar): abre "O que foi feito nesse período?".
-    LaunchedEffect(state) {
-        val s = state
-        if (s is EngineState.AguardandoNota) openNote(nav, s.sessionId)
+    // Fim do tempo (zerou ou Finalizar): abre "O que foi feito nesse período?" (uma de cada vez,
+    // se várias sessões terminarem juntas).
+    val nextNote = engine.noteReady.firstOrNull()?.id
+    LaunchedEffect(nextNote) {
+        if (nextNote != null) openNote(nav, nextNote)
+    }
+
+    // "+ Novo" na pílula: volta ao Início, onde fica o formulário do próximo.
+    LaunchedEffect(newRequests) {
+        if (newRequests > 0 && nextNote == null) nav.popBackStack(HOME, inclusive = false)
     }
 
     Box(Modifier.fillMaxSize()) {

@@ -8,9 +8,9 @@
 - Primeiro passo: salve este documento como `CLAUDE.md` na raiz (especificação viva) e crie `ESTADO.md` (decisões, versões publicadas, pendências). Mantenha os dois atualizados: são a primeira leitura ao retomar.
 
 ## 1. O produto
-Contagem regressiva ou cronômetro que flutua sobre qualquer app e, ao terminar, já guarda nome e tempo e abre "O que foi feito nesse período?". O diferencial é o registro depois do tempo (controle de horas + micro-diário), não a personalização visual.
-1. Início: nome da atividade, modo (Contagem regressiva com tempo definido ou Cronômetro livre) e Iniciar.
-2. O app sai da frente e fica uma pílula flutuante: ponto de estado (verde rodando, amarelo pausado), nome curto, HH:MM e botão Pausar/Retomar.
+Contagem regressiva ou cronômetro que flutua sobre qualquer app e, ao terminar, já guarda data e hora de início e tempo e abre "O que foi feito nesse período?". O diferencial é o registro depois do tempo (controle de horas + micro-diário), não a personalização visual.
+1. Início: modo (Contagem regressiva com tempo definido ou Cronômetro livre) e Iniciar.
+2. O app sai da frente e fica uma pílula flutuante: uma linha por sessão com ponto de estado (verde rodando, amarelo pausado), data e hora de início curtas, HH:MM e botão Pausar/Retomar.
 3. Toque na pílula: abre o card da sessão sem pausar (anotação em andamento, Colar, Finalizar, Minimizar).
 4. Fim (zerou ou Finalizar): a sessão é registrada na hora e abre o card "O que foi feito nesse período?" com nome e tempo preenchidos.
 5. Histórico: linha do tempo por dia, filtro por atividade com soma de horas, leitura e edição das notas.
@@ -18,7 +18,7 @@ Contagem regressiva ou cronômetro que flutua sobre qualquer app e, ao terminar,
 ## 2. Decisões tomadas
 - Nome: Temporizar. Pacote (namespace e applicationId): `br.com.temporizar.app`. Textos em pt-BR, tema claro/escuro seguindo o sistema, ícone vetorial adaptativo com camada monocromática.
 - Visor só HH:MM, sem segundos, em todo lugar. Regressiva arredonda para cima, ceil(restanteMs / 60000): restando de 25 min a 24 min 01 s mostra 00:25; de 1 min a 1 s mostra 00:01; no zero mostra 00:00 e dispara o fim. Cronômetro arredonda para baixo. O banco guarda milissegundos exatos.
-- Tempos rápidos 15, 25, 45 e 60 min, mais campo HH:MM (mínimo 1 min). Uma sessão por vez.
+- Tempos rápidos 15, 25, 45 e 60 min, mais campo HH:MM (mínimo 1 min). Várias sessões ao mesmo tempo (desde a 1.2.0): "+ Novo" na pílula abre o Início para começar mais uma.
 - Finalizar fica no card, não na pílula (evita encerrar sem querer ao arrastar).
 - Fim da regressiva: vibração e som num canal de notificação próprio, "Fim do tempo" (ajustável no Android). A notificação da sessão em andamento é silenciosa.
 - Sessão que passa da meia-noite conta no dia em que começou. Fuso: ZoneId.systemDefault().
@@ -62,7 +62,7 @@ O Android vai matar o processo em algum momento; o tempo não pode depender do a
 - Colisão: se o tempo zerar com o card aberto, não apagar nem recriar o campo; registrar o fim (UPDATE idempotente) e trocar "Minimizar" por "Concluir e salvar nota".
 
 ## 7. Telas
-- Início: campo "Nome da atividade" com sugestões das recentes e chips das 5 últimas; Regressiva/Cronômetro; tempos rápidos; Iniciar. Com sessão ativa, mostra a sessão em andamento no lugar do formulário.
+- Início: Regressiva/Cronômetro; tempos rápidos; Iniciar. Sem nome da atividade (desde a 1.2.0): o cabeçalho de cada sessão é a data e a hora em que ela começou, gravados no lugar do nome. Com sessões ativas, mostra-as em cima e o formulário do próximo embaixo.
 - Permissões (na primeira abertura e acessível depois): lista com o status de cada item, atualizado ao voltar para a tela: Notificações (Android 13+); Sobreposição, a partir da Fase 2 (ACTION_MANAGE_OVERLAY_PERMISSION com o pacote); Bateria sem restrições (ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS); Alarmes exatos, só se canScheduleExactAlarms() vier falso. Se a Sobreposição aparecer bloqueada como "configuração restrita" (APK instalado por arquivo), mostrar o caminho: Configurações > Apps > Temporizar > ⋮ > Permitir configurações restritas.
 - Nota (tela normal): mesma função do card; é o modo reserva sem sobreposição.
 - Histórico: dias do mais recente ao mais antigo, com total do dia; cada item com início–fim, nome, duração HH:MM e o começo da nota. Filtro por atividade (pelo taskKey) com soma de horas. Abrir a sessão para ler e editar a nota e corrigir a duração (esquecer o cronômetro ligado acontece). Excluir com Desfazer.

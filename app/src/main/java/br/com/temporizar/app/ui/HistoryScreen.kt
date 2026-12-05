@@ -170,7 +170,9 @@ fun HistoryScreen(onBack: () -> Unit, onOpen: (Long) -> Unit) {
                     }
                 }
             }
-            item {
+            // Filtro por atividade: só para sessões antigas com nome (desde a 1.2.0 o cabeçalho é a
+            // data e a hora de início, e essas não entram no filtro).
+            if (totals.isNotEmpty()) item {
                 Row(
                     Modifier.horizontalScroll(rememberScrollState()),
                     horizontalArrangement = Arrangement.spacedBy(8.dp)

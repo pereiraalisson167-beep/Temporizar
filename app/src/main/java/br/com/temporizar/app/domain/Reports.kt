@@ -97,8 +97,9 @@ fun daySummaryText(
         }
     }
 
-    out.append('\n').append("Por atividade:").append('\n')
-    totalsByTask(sorted)
+    val byTask = totalsByTask(sorted)
+    if (byTask.isNotEmpty()) out.append('\n').append("Por atividade:").append('\n')
+    byTask
         .sortedByDescending { it.totalMs }
         .forEach { t ->
             out.append("• ").append(t.taskName).append(": ").append(TimeEngine.formatDuration(t.totalMs))

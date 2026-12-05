@@ -24,6 +24,7 @@ import br.com.temporizar.app.domain.Clock
 import br.com.temporizar.app.domain.Mode
 import br.com.temporizar.app.domain.Status
 import br.com.temporizar.app.domain.TimeEngine
+import br.com.temporizar.app.domain.shortLabel
 
 /**
  * Notificações do app, em três canais:
@@ -106,10 +107,40 @@ class Notifier(private val context: Context) {
         return builder.build()
     }
 
+    /**
+     * Notificação fixa para várias sessões ao mesmo tempo: uma linha por sessão (cabeçalho e tempo).
+     * Com uma sessão só, é a notificação de sempre, com Pausar/Retomar e Finalizar.
+     */
+    fun ongoing(sessions: List<Session>, now: Clock): Notification {
+        if (sessions.size <= 1) return ongoing(sessions.firstOrNull(), now)
+        val lines = sessions.map { s -> "${shortLabel(s.taskName)} · ${timeText(s, now)}" }
+        val title = "${sessions.size} sessões em andamento"
+        val style = NotificationCompat.InboxStyle().setBigContentTitle(title)
+        lines.forEach { style.addLine(it) }
+        return NotificationCompat.Builder(context, CHANNEL_SESSION)
+            .setSmallIcon(R.drawable.ic_stat_timer)
+            .setContentTitle(title)
+            .setContentText(lines.joinToString(" | "))
+            .setStyle(style)
+            .setOngoing(true)
+            .setOnlyAlertOnce(true)
+            .setSilent(true)
+            .setShowWhen(false)
+            .setCategory(NotificationCompat.CATEGORY_STOPWATCH)
+            .setPriority(NotificationCompat.PRIORITY_LOW)
+            .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
+            .setForegroundServiceBehavior(NotificationCompat.FOREGROUND_SERVICE_IMMEDIATE)
+            .setContentIntent(openApp())
+            .build()
+    }
+
     @SuppressLint("MissingPermission")
-    fun showOngoing(session: Session, now: Clock) {
+    fun showOngoing(session: Session, now: Clock) = showOngoing(listOf(session), now)
+
+    @SuppressLint("MissingPermission")
+    fun showOngoing(sessions: List<Session>, now: Clock) {
         if (!canPost()) return
-        runCatching { manager.notify(ID_ONGOING, ongoing(session, now)) }
+        runCatching { manager.notify(ID_ONGOING, ongoing(sessions, now)) }
             .onFailure { Log.w(TAG, "Falha ao atualizar a notificação da sessão", it) }
     }
 
@@ -155,15 +186,21 @@ class Notifier(private val context: Context) {
             .setDefaults(NotificationCompat.DEFAULT_SOUND)
             .setAutoCancel(true)
             .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
-            .setContentIntent(activityIntent(MainActivity.ACTION_NOTE, session.id, 14))
+            .setContentIntent(activityIntent(MainActivity.ACTION_NOTE, session.id, endId(session.id)))
             .build()
-        runCatching { manager.notify(ID_END, n) }
+        runCatching { manager.notify(endId(session.id), n) }
             .onFailure { Log.w(TAG, "Falha ao mostrar o fim do tempo", it) }
     }
 
-    fun cancelEnd() {
-        runCatching { manager.cancel(ID_END) }
+    /** Tira o aviso "Tempo encerrado" dessa sessão (cada sessão tem o seu). */
+    fun cancelEnd(sessionId: Long) {
+        runCatching {
+            manager.cancel(endId(sessionId))
+            manager.cancel(ID_END) // aviso único das versões até a 1.1.0
+        }
     }
+
+    private fun endId(sessionId: Long): Int = ID_END_BASE + (sessionId % 1_000_000L).toInt()
 
     /** O celular reiniciou com uma sessão em andamento. */
     @SuppressLint("MissingPermission")
@@ -216,6 +253,7 @@ class Notifier(private val context: Context) {
         const val ID_ONGOING = 1
         const val ID_END = 2
         const val ID_REBOOT = 3
+        private const val ID_END_BASE = 1000
         val VIBRATION = longArrayOf(0, 500, 250, 500, 250, 800)
     }
 }
