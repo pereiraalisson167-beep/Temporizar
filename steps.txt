@@ -1,0 +1,305 @@
+instalando versao publicada: ui-old.apk
+Serving...
+Performing Incremental Install
+Success
+Install command complete in 3552 ms
+All files should be loaded. Notifying the device.
+ok: instalacao de versao publicada
+ok: tela de permissoes na primeira abertura
+imagem: 00-permissoes-primeira-abertura
+toque: Continuar (540,1846)
+ok: Continuar leva ao Inicio com um toque
+imagem: 00-versao-publicada
+toque: Nome da atividade (271,411)
+toque: Cronômetro (788,887)
+toque: Iniciar (582,1183)
+toque: Finalizar (756,980)
+ok: tela 'O que foi feito nesse periodo?'
+imagem: 00-nota
+toque: Anotação (180,940)
+imagem: 00-nota-preenchida
+toque: Concluir (582,1513)
+ok: volta ao Inicio depois de concluir a nota
+instalando versao nova por cima: ui-new.apk
+Serving...
+Performing Incremental Install
+Success
+Install command complete in 1086 ms
+All files should be loaded. Notifying the device.
+ok: instalacao de versao nova por cima
+ok: atualizacao nao repete a tela de permissoes
+ok: atualizacao abre no Inicio
+imagem: 02-inicio
+toque: Regressiva (325,687)
+toque: Tempo (HH:MM) (207,1046)
+toque: Iniciar (582,1394)
+ok: app saiu da frente e ficou a pilula
+ok: Inicio nao pede mais o nome da atividade
+imagem: 03-pilula-sobre-a-tela-inicial
+ok: notificacao fixa da sessao
+imagem: 04-notificacao-em-andamento
+toque na linha 0 da pilula (614,747)
+ok: toque na pilula abre o card
+imagem: 05-card-durante-a-contagem
+esperando a regressiva de 1 minuto terminar com o card aberto
+ok: fim da regressiva registrado (notificacao com som)
+ok: card continua aberto no fim
+imagem: 06-card-fim-do-tempo
+ok: card mostra 'O que foi feito nesse periodo?'
+ok: campo nao foi recriado (texto mantido)
+toque: Concluir e salvar nota (736,721)
+ok: card sai da tela ao concluir
+ok: sem notificacao fantasma depois de concluir
+toque: Cronômetro (788,687)
+toque: Iniciar (582,983)
+ok: pilula do cronometro
+pilula antes (509, 674, 1080, 933), depois do arraste (0, 1072, 571, 1331)
+ok: pilula arrastada encosta na borda esquerda
+imagem: 07-pilula-arrastada
+toque em Pausar/Retomar da linha 0 da pilula (493,1145)
+ok: pausar pela pilula
+imagem: 08-pilula-pausada
+toque em Pausar/Retomar da linha 0 da pilula (493,1145)
+ok: retomar pela pilula
+toque na linha 0 da pilula (105,1145)
+ok: card aberto pela pilula
+imagem: 09-card-com-acoes
+toque: Finalizar (602,638)
+imagem: 10-card-depois-de-finalizar
+toque: Concluir e salvar nota (736,721)
+ok: card de nota concluido
+toque: Cronômetro (822,687)
+toque: Iniciar (582,983)
+ok: pilula antes de matar o processo
+processo 6463 encerrado; agora: '7928'
+processo depois: '7928', notificacao fixa: True
+ok: pilula volta depois de o processo morrer
+imagem: 11-pilula-depois-do-processo-morto
+ok: pilula na tela depois de ligar a tela
+imagem: 12-pilula-apos-ligar-a-tela
+toque na linha 0 da pilula (105,1145)
+ok: card aberto
+toque: Minimizar (833,638)
+ok: Voltar minimiza o card
+ok: com o app na tela, a pilula some
+ok: cabecalho com a data e a hora de inicio
+ok: tempo preservado depois de o processo morrer
+ok: anotacao do card aparece no app
+imagem: 13-app-com-sessao-ativa
+toque: Finalizar (756,980)
+ok: tela 'O que foi feito nesse periodo?'
+imagem: 13-nota
+toque: Concluir (582,1513)
+ok: volta ao Inicio depois de concluir a nota
+toque: Cronômetro (822,687)
+toque: Iniciar (582,983)
+ok: pilula com uma sessao
+imagem: 38-pilula-com-mais-um
+toque em + Novo da pilula (285,1268)
+ok: + Novo abre o app com a sessao em andamento e o formulario
+imagem: 39-novo-com-sessao-em-andamento
+ok: formulario do proximo abaixo da sessao em andamento
+toque: Regressiva (291,1872)
+toque: Tempo (HH:MM) (207,2231)
+toque: Iniciar (582,2168)
+altura da pilula: uma sessao 259, duas sessoes 391
+ok: pilula com duas sessoes
+imagem: 40-pilula-com-duas-sessoes
+ok: notificacao com as duas sessoes
+imagem: 41-notificacao-duas-sessoes
+toque na linha 1 da pilula (105,1212)
+ok: card da segunda sessao
+toque: Minimizar (833,638)
+ok: card minimizado com as duas sessoes
+esperando a regressiva de 1 minuto terminar com o cronometro rodando
+ok: fim da regressiva com outra sessao rodando
+ok: card de nota abre no fim da regressiva
+imagem: 42-fim-de-uma-das-sessoes
+toque: Concluir e salvar nota (736,721)
+ok: depois de concluir, a pilula volta com o cronometro
+ok: pilula com uma sessao de novo
+ok: cronometro continua na notificacao
+toque na linha 0 da pilula (105,1145)
+ok: card do cronometro
+toque: Finalizar (602,638)
+toque: Concluir e salvar nota (736,721)
+ok: sem sessoes, a pilula sai
+SEND: Sem sessao ->  Intent { act=android.intent.action.SEND typ=text/plain cmp=br.com.temporizar.app/.share.AnnotateActivity (has extras) }
+ok: sem sessao: aviso e oferta de abrir o app
+imagem: 25-anotar-sem-sessao
+toque: Fechar (522,1361)
+ok: 'Anotar no Temporizar' oferecido pelo Android (PROCESS_TEXT)
+ok: 'Anotar no Temporizar' oferecido pelo Android (SEND)
+toque: Novo projeto (495,444)
+toque: Nome do projeto (348,728)
+toque: Cancelar (619,1001)
+copiado para a area de transferencia: Trecho copiado
+toque: Cronômetro (788,687)
+toque: Iniciar (582,983)
+toque na linha 0 da pilula (105,1145)
+ok: card aberto para colar
+ok: card oferece '+ Colar' com o começo do trecho
+imagem: 26-card-com-colar
+toque: + Colar: 'Trecho copiado' (342,574)
+ok: trecho colado como '• trecho' em linha nova
+toque: Minimizar (833,638)
+ok: card minimizado depois de colar
+PROCESS_TEXT: Trecho selecionado -> { act=android.intent.action.PROCESS_TEXT typ=text/plain cmp=br.com.temporizar.app/.share.AnnotateActivity (has extras) }
+SEND: Trecho compartilhado ->  Intent { act=android.intent.action.SEND typ=text/plain cmp=br.com.temporizar.app/.share.AnnotateActivity (has extras) }
+toque na linha 0 da pilula (105,1145)
+ok: card mostra os trechos anotados por fora
+imagem: 27-card-com-trechos
+toque: Finalizar (602,638)
+toque: Concluir e salvar nota (736,721)
+ok: card concluido depois de anotar
+toque: Novo projeto (495,444)
+toque: Nome do projeto (348,728)
+toque: Cancelar (619,1001)
+copiado para a area de transferencia: Outro trecho
+toque: Cronômetro (822,687)
+toque: Iniciar (582,983)
+ok: sem sobreposicao o app fica na frente
+ok: tela da sessao oferece '+ Colar' sem a janela flutuante
+toque: + Colar: 'Outro trecho' (250,1505)
+ok: trecho colado na anotacao do app
+imagem: 14-sem-sobreposicao
+toque: Finalizar (756,980)
+ok: tela 'O que foi feito nesse periodo?'
+imagem: 14-nota
+toque: Concluir (582,1513)
+ok: volta ao Inicio depois de concluir a nota
+toque: Cronômetro (822,687)
+toque: Iniciar (582,983)
+ok: pilula com a permissao de volta
+ok: permissao revogada no meio: app vivo e sessao na notificacao
+ok: sessao continua depois de revogar
+toque: Finalizar (756,980)
+ok: tela 'O que foi feito nesse periodo?'
+imagem: 15-nota
+toque: Concluir (582,1513)
+ok: volta ao Inicio depois de concluir a nota
+toque: Histórico (880,212)
+imagem: 16-historico
+ok: historico mostra a data e a hora de inicio no lugar do nome
+ok: historico mostra 'Durante a contagem e terminei'
+ok: historico mostra 'Leitura'
+ok: historico mostra 'sem anotação'
+ok: historico mostra 'Apos kill'
+ok: historico mostra 'Sessao A'
+ok: historico mostra 'Sessao B'
+ok: historico mostra os trechos anotados
+ok: historico mostra o trecho colado sem a janela
+ok: total do dia com plural
+ok: historico da versao anterior mantido
+toque: Leitura antiga (400,370)
+ok: filtro por atividade (1 sessao)
+imagem: 17-historico-filtrado
+toque: Todas (134,370)
+toque: Leitura (136,1806)
+ok: sessao aberta pelo historico
+ok: duracao coerente com a pausa (00:01)
+imagem: 18-sessao-do-historico
+toque: Duração (HH:MM) (218,973)
+toque: O que foi feito (190,1231)
+ok: duracao corrigida na sessao
+ok: historico com a duracao corrigida e a nota
+toque: Corrigido (153,1806)
+toque: Excluir sessão (1006,212)
+ok: aviso de sessao excluida com Desfazer
+imagem: 19-sessao-excluida
+toque: Desfazer (900,369)
+ok: Desfazer devolve a sessao
+toque: Mais opções (1006,212)
+toque: Projetos (818,359)
+imagem: 28-projetos-vazio
+toque: Novo projeto (582,555)
+toque: Criar (821,1001)
+ok: projeto criado na lista
+imagem: 29-projetos
+toque: Cliente A (402,444)
+imagem: 30-inicio-com-projeto
+toque: Cronômetro (822,687)
+toque: Iniciar (582,983)
+ok: sessao em andamento mostra o projeto
+imagem: 31-sessao-com-projeto
+toque: Finalizar (756,1054)
+ok: tela 'O que foi feito nesse periodo?'
+imagem: 31-nota
+toque: Anotação (180,1004)
+imagem: 31-nota-preenchida
+toque: Concluir (582,1577)
+ok: volta ao Inicio depois de concluir a nota
+toque: Histórico (880,212)
+toque: Cliente A (556,370)
+ok: filtro por projeto com soma
+imagem: 32-historico-por-projeto
+toque: Copiar resumo do dia (975,759)
+ok: aviso de resumo copiado
+imagem: 33-resumo-copiado
+toque: Todos os projetos (230,370)
+toque: Novo projeto (749,444)
+toque: Nome do projeto (348,728)
+ok: resumo do dia copiado como texto
+toque: Cancelar (619,1001)
+toque: Mais opções (1006,212)
+toque: Backup e planilha (893,485)
+imagem: 34-backup-e-planilha
+toque: Exportar planilha (CSV) (577,2314)
+   tela salvar arquivo: -[action_bar_root]@[0,0][1080,2400] | -[content]@[0,0][1080,2400] | -[coordinator_layout]@[0,0][1080,2400] | -[drawer_layout]@[0,128][1080,2400] | -[app_bar]@[0,128][1080,538] | -[collapsing_toolbar]@[0,128][1080,538] | -[directory_header]@[0,254][1080,538] | -[horizontal_breadcrumb]@[0,254][1080,380] | Downloads[breadcrumb_text]@[0,254][288,380] | -[header_container]@[63,380][1017,538] | Files in Downloads[header_title]@[63,380][890,538] | -[sub_menu]@[890,396][1017,522] | List view[sub_menu_list]@[890,396][1017,522] | -[toolbar]@[0,128][1080,254] | Show roots[]@[0,128][147,254] | Downloads[]@[189,155][453,226] | New folder[option_menu_create_dir]@[827,128][954,254] | More options[]@[954,128][1080,254] | -[container_search_fragment]@[0,128][1080,2400] | -[container_directory]@[0,128][1080,2400] | -[refresh_layout]@[0,128][1080,2400] | -[dir_list]@[0,128][1080,2400] | -[empty]@[53,538][1027,1449] | -[content]@[53,538][1027,1449] | -[artwork]@[53,604][1027,1260] | No items[message]@[53,1326][1027,1383] | -[drawer_edge]@[0,128][32,2400] | -[container_save]@[0,2211][1080,2400] | -[icon]@[42,2221][105,2326] | temporizar-sessoes-2026-12-05.csv[title]@[189,2215][801,2333] | SAVE[button1]@[812,2211][1043,2337] | -[statusBarBackground]@[0,0][1080,128]
+toque: (?i)save|salvar (927,2274)
+ok: aviso de planilha salva
+arquivos temporizar-sessoes-*: ['/sdcard/Download/temporizar-sessoes-2026-12-05.csv']
+planilha: Data;Início;Fim;Atividade;Projeto;Duração;Horas;Anotação;Interrompida | 05/12/2026;03:56;03:56;Leitura antiga;;00:00;0,00;Antes da atualizacao;não | 05/12/2026;03:57;03:58;05/12/2026 03:57;;00:01;0,02;Durante a contagem e terminei;não | 05/12/2026;03:58;04:43;05/12/2026 03:58;;00:45;0,75;Corrigido;não | 05/12/2026;04:01;04:03;05/12/2026 04:01;;00:02;0,03;Apos kill;não | 05/12/2026;04:04;04:06;05/12/202
+ok: planilha com cabecalho
+ok: planilha com a sessao do projeto
+toque: Fazer backup agora (577,792)
+   tela salvar arquivo: -[action_bar_root]@[0,0][1080,2400] | -[content]@[0,0][1080,2400] | -[coordinator_layout]@[0,0][1080,2400] | -[drawer_layout]@[0,128][1080,2400] | -[app_bar]@[0,128][1080,538] | -[collapsing_toolbar]@[0,128][1080,538] | -[directory_header]@[0,254][1080,538] | -[horizontal_breadcrumb]@[0,254][1080,380] | Downloads[breadcrumb_text]@[0,254][288,380] | -[header_container]@[63,380][1017,538] | Files in Downloads[header_title]@[63,380][890,538] | -[sub_menu]@[890,396][1017,522] | List view[sub_menu_list]@[890,396][1017,522] | -[toolbar]@[0,128][1080,254] | Show roots[]@[0,128][147,254] | Downloads[]@[189,155][453,226] | New folder[option_menu_create_dir]@[827,128][954,254] | More options[]@[954,128][1080,254] | -[container_search_fragment]@[0,128][1080,2400] | -[container_directory]@[0,128][1080,2400] | -[refresh_layout]@[0,128][1080,2400] | -[dir_list]@[0,128][1080,2400] | -[item_root]@[64,549][529,1150] | -[thumbnail]@[64,549][529,1014] | -[icon_thumb]@[64,549][529,1014] | -[icon_mime_lg]@[244,729][349,834] | -[nameplate]@[64,1014][529,1150] | -[icon]@[64,1014][196,1150] | -[icon_mime_sm]@[96,1042][175,1121] | temporizar-sessoes-2026-12-05.csv[title]@[196,1035][497,1086] | 858 B[details]@[196,1086][278,1129] | 4:15 AM[date]@[289,1086][408,1129] | -[drawer_edge]@[0,128][32,2400] | -[container_save]@[0,2211][1080,2400] | -[icon]@[42,2221][105,2326] | temporizar-backup-2026-12-05.json[title]@[189,2215][801,2333] | SAVE[button1]@[812,2211][1043,2337] | -[statusBarBackground]@[0,0][10
+toque: (?i)save|salvar (927,2274)
+ok: aviso de backup salvo
+arquivos temporizar-backup-2*: ['/sdcard/Download/temporizar-backup-2026-12-05.json']
+ok: arquivo de backup do Temporizar
+ok: ultimo backup mostrado
+imagem: 35-backup-feito
+toque: Histórico (880,212)
+toque: Primeira versao (201,1205)
+toque: Excluir sessão (1006,212)
+ok: sessao excluida antes de restaurar
+toque: Mais opções (1006,212)
+toque: Backup e planilha (893,485)
+toque: Restaurar um backup (577,1937)
+   tela abrir arquivo: -[action_bar_root]@[0,0][1080,2400] | -[content]@[0,0][1080,2400] | -[coordinator_layout]@[0,0][1080,2400] | -[drawer_layout]@[0,128][1080,2400] | -[app_bar]@[0,128][1080,664] | -[collapsing_toolbar]@[0,128][1080,664] | -[directory_header]@[0,254][1080,664] | -[horizontal_breadcrumb]@[0,254][1080,380] | Downloads[breadcrumb_text]@[0,254][288,380] | -[search_chip_group]@[53,380][701,506] | Large files[]@[64,380][368,506] | This week[]@[390,380][690,506] | -[header_container]@[63,506][1017,664] | Files in Downloads[header_title]@[63,506][890,664] | -[sub_menu]@[890,522][1017,648] | List view[sub_menu_list]@[890,522][1017,648] | -[toolbar]@[0,128][1080,254] | Show roots[]@[0,128][147,254] | Downloads[]@[189,155][453,226] | Search[option_menu_search]@[827,128][954,254] | More options[]@[954,128][1080,254] | -[container_search_fragment]@[0,128][1080,2400] | -[container_directory]@[0,128][1080,2400] | -[refresh_layout]@[0,128][1080,2400] | -[dir_list]@[0,128][1080,2400] | -[item_root]@[64,675][529,1276] | -[thumbnail]@[64,675][529,1140] | -[icon_thumb]@[64,675][529,1140] | -[icon_mime_lg]@[244,855][349,960] | Preview the file temporizar-backup-2026-12-05.json[preview_icon]@[403,675][529,801] | -[nameplate]@[64,1140][529,1276] | -[icon]@[64,1140][196,1276] | -[icon_mime_sm]@[96,1168][175,1247] | temporizar-backup-2026-12-05.json[title]@[196,1161][497,1212] | 4.45 kB[details]@[196,1212][302,1255] | 4:16 AM[date]@[313,1212][432,1255] | -[item_root]@[551,675][1016,1276] | -[thumbnail]@
+toque: temporizar-backup-2.* (346,1186)
+ok: confirmacao antes de restaurar
+imagem: 36-confirmar-restauracao
+toque: Restaurar (785,1433)
+ok: aviso de backup restaurado
+toque: Histórico (880,212)
+ok: sessao de volta depois de restaurar
+toque: Mais opções (1006,212)
+toque: Backup e planilha (893,485)
+toque: Escolher pasta (342,1526)
+   tela seletor de pastas: -[action_bar_root]@[0,0][1080,2400] | -[content]@[0,0][1080,2400] | -[coordinator_layout]@[0,0][1080,2400] | -[drawer_layout]@[0,128][1080,2400] | -[app_bar]@[0,128][1080,538] | -[collapsing_toolbar]@[0,128][1080,538] | -[directory_header]@[0,254][1080,538] | -[horizontal_breadcrumb]@[0,254][1080,380] | sdk_gphone64_x86_64[breadcrumb_text]@[0,254][485,380] | -[header_container]@[63,380][1017,538] | Files on sdk_gphone64_x86_64[header_title]@[63,380][890,538] | -[sub_menu]@[890,396][1017,522] | List view[sub_menu_list]@[890,396][1017,522] | -[toolbar]@[0,128][1080,254] | sdk_gphone64_x86_64[]@[42,155][583,226] | New folder[option_menu_create_dir]@[700,128][827,254] | Sort by...[option_menu_sort]@[827,128][954,254] | More options[]@[954,128][1080,254] | -[container_search_fragment]@[0,128][1080,2400] | -[container_directory]@[0,128][1080,2400] | -[refresh_layout]@[0,128][1080,2400] | -[dir_list]@[0,128][1080,2400] | -[item_root]@[53,538][1027,844] | -[message_container]@[64,549][1016,707] | -[message_icon]@[85,575][190,680] | Can’t use this folder[message_title]@[211,581][586,638] | To protect your privacy, choose another folder[message_subtitle]@[211,638][860,681] | -[action_view]@[64,707][1016,833] | CREATE NEW FOLDER[action_button]@[510,707][974,833] | -[item_root]@[64,855][529,982] | -[icon]@[64,855][188,982] | -[icon_mime_sm]@[88,879][167,958] | Alarms[title]@[188,893][305,944] | -[item_root]@[551,855][1016,982] | -[icon]@[551,855][675,982] | -[icon_mime_sm]@[575,879][654,
+toque: Documents (281,1216)
+   tela pasta escolhida: -[action_bar_root]@[0,0][1080,2400] | -[content]@[0,0][1080,2400] | -[coordinator_layout]@[0,0][1080,2400] | -[drawer_layout]@[0,128][1080,2400] | -[app_bar]@[0,128][1080,538] | -[collapsing_toolbar]@[0,128][1080,538] | -[directory_header]@[0,254][1080,538] | -[horizontal_breadcrumb]@[0,254][1080,380] | sdk_gphone64_x86_64[breadcrumb_text]@[0,254][464,380] | -[breadcrumb_arrow]@[464,285][527,348] | Documents[breadcrumb_text]@[527,254][779,380] | -[header_container]@[63,380][1017,538] | Files in Documents[header_title]@[63,380][890,538] | -[sub_menu]@[890,396][1017,522] | List view[sub_menu_list]@[890,396][1017,522] | -[toolbar]@[0,128][1080,254] | Documents[]@[42,155][313,226] | New folder[option_menu_create_dir]@[700,128][827,254] | Sort by...[option_menu_sort]@[827,128][954,254] | More options[]@[954,128][1080,254] | -[container_search_fragment]@[0,128][1080,2400] | -[container_directory]@[0,128][1080,2400] | -[refresh_layout]@[0,128][1080,2400] | -[dir_list]@[0,128][1080,2400] | -[empty]@[53,538][1027,1449] | -[content]@[53,538][1027,1449] | -[artwork]@[53,604][1027,1260] | No items[message]@[53,1326][1027,1383] | -[drawer_edge]@[0,128][32,2400] | -[container_save]@[0,2211][1080,2400] | USE THIS FOLDER[button1]@[37,2211][1043,2337] | -[statusBarBackground]@[0,0][1080,128]
+toque: (?i)use this folder (540,2274)
+toque: (?i)allow (877,1388)
+imagem: 37-backup-automatico
+ok: backup automatico ligado
+ok: primeira copia automatica gravada
+arquivos temporizar-backup-automatico-*: ['/sdcard/Documents/temporizar-backup-automatico-3.json']
+ok: arquivo do backup automatico existe
+toque: Mais opções (1006,212)
+toque: Permissões (846,611)
+ok: tela de permissoes pelo Inicio
+imagem: 20-permissoes
+imagem: 21-inicio-escuro
+toque: Histórico (880,212)
+imagem: 22-historico-escuro
+toque: Cronômetro (822,687)
+toque: Iniciar (582,983)
+imagem: 23-pilula-escura
+toque na linha 0 da pilula (105,1145)
+imagem: 24-card-escuro
+toque: Finalizar (602,638)
+toque: Concluir e salvar nota (736,721)
+app em execucao: True; erro fatal: False; falhas: []
